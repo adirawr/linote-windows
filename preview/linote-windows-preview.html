@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="pastel" data-mode="light" data-accent="lavender" data-paper="paperplane">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linote Windows — Pratinjau Interaktif Tahap 1</title>
+  <style>
+    /* =====================================================================
+       LINOTE WINDOWS — TOKEN DESAIN TERVERIFIKASI DARI ANDROID (www/index.html)
+       100% Offline, file:// ready, tanpa CDN, tanpa emoji (SVG Lucide-style)
+       ===================================================================== */
+    :root {
+      --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-heading: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+      --radius-sm: 7px;
+      --radius-md: 11px;
+      --radius-card: 14px;
+
+      /* Pastel Minimal (Default Light) */
+      --bg-app: #F7F7FA;
+      --bg-surface: #FFFFFF;
+      --bg-surface-2: #F3F3F8;
+      --bg-card: #FFFFFF;
+      --bg-hover: rgba(125, 110, 199, 0.08);
+      --text-primary: #181822;
+      --text-secondary: #5E5C70;
+      --text-muted: #8E8CA0;
+      --border-subtle: rgba(24, 24, 34, 0.06);
+      --border-strong: rgba(24, 24, 34, 0.11);
+      --accent: #7D6EC7;
+      --accent-soft: rgba(125, 110, 199, 0.13);
+      --accent-fg: #FFFFFF;
+      --sage: #2F9E66;
+      --sage-soft: rgba(47, 158, 102, 0.065);
+      --amber: #D9822B;
+      --amber-soft: rgba(217, 130, 43, 0.075);
+      --sky: #4B83AE;
+      --sky-soft: rgba(75, 131, 174, 0.075);
+      --rose: #C05672;
+      --rose-soft: rgba(192, 86, 114, 0.12);
+      --art-stroke: rgba(125, 110, 199, 0.24);
+      --art-fill: rgba(125, 110, 199, 0.05);
+      --shadow-sm: 0 1px 3px rgba(18, 18, 34, 0.05);
+      --shadow-md: 0 10px 30px rgba(18, 18, 34, 0.10);
+      --shadow-modal: 0 22px 60px rgba(12, 12, 24, 0.22);
+    }
+
+    /* Pastel Accents (Light) */
+    html[data-theme="pastel"][data-accent="lavender"] { --accent: #7D6EC7; --accent-soft: rgba(125,110,199,0.13); --art-stroke: rgba(125,110,199,0.24); }
+    html[data-theme="pastel"][data-accent="sage"]     { --accent: #68997B; --accent-soft: rgba(104,153,123,0.15); --art-stroke: rgba(104,153,123,0.26); }
+    html[data-theme="pastel"][data-accent="sky"]      { --accent: #5C92BA; --accent-soft: rgba(92,146,186,0.15); --art-stroke: rgba(92,146,186,0.26); }
+    html[data-theme="pastel"][data-accent="peach"]    { --accent: #D18460; --accent-soft: rgba(209,132,96,0.15); --art-stroke: rgba(209,132,96,0.26); }
+    html[data-theme="pastel"][data-accent="rose"]     { --accent: #C0738B; --accent-soft: rgba(192,115,139,0.15); --art-stroke: rgba(192,115,139,0.26); }
+
+    /* Pastel Dark */
+    html[data-theme="pastel"][data-mode="dark"] {
+      --bg-app: #121216; --bg-surface: #1B1B22; --bg-surface-2: #24242E; --bg-card: #1B1B22;
+      --bg-hover: rgba(165,153,224,0.12);
+      --text-primary: #F3F3F8; --text-secondary: #A6A4B6; --text-muted: #767488;
+      --border-subtle: rgba(255,255,255,0.08); --border-strong: rgba(255,255,255,0.16);
+      --art-stroke: rgba(165,153,224,0.22); --art-fill: rgba(165,153,224,0.06);
+    }
+    html[data-theme="pastel"][data-mode="dark"][data-accent="lavender"] { --accent: #A599E0; --accent-soft: rgba(165,153,224,0.20); --accent-fg: #141220; }
+    html[data-theme="pastel"][data-mode="dark"][data-accent="sage"]     { --accent: #8EC0A0; --accent-soft: rgba(142,192,160,0.20); --accent-fg: #111D16; }
+    html[data-theme="pastel"][data-mode="dark"][data-accent="sky"]      { --accent: #87B9DC; --accent-soft: rgba(135,185,220,0.20); --accent-fg: #101B24; }
+    html[data-theme="pastel"][data-mode="dark"][data-accent="peach"]    { --accent: #E5A687; --accent-soft: rgba(229,166,135,0.20); --accent-fg: #22150F; }
+    html[data-theme="pastel"][data-mode="dark"][data-accent="rose"]     { --accent: #DC98AE; --accent-soft: rgba(220,152,174,0.20); --accent-fg: #211218; }
+
+    /* Warm Paper (Georgia Heading!) */
+    html[data-theme="warm"] {
+      --font-heading: Georgia, Cambria, "Times New Roman", serif;
+      --radius-card: 15px;
+      --bg-app: #FAF6F0; --bg-surface: #FFFDF9; --bg-surface-2: #F1E9DD; --bg-card: #FFFDF8;
+      --bg-hover: rgba(196,107,78,0.08);
+      --text-primary: #2B211A; --text-secondary: #68594C; --text-muted: #9A8A7B;
+      --border-subtle: rgba(43,33,26,0.09); --border-strong: rgba(43,33,26,0.16);
+      --accent: #C46B4E; --accent-soft: rgba(196,107,78,0.14); --accent-fg: #FFFBF7;
+      --art-stroke: rgba(196,107,78,0.26); --art-fill: rgba(196,107,78,0.06);
+    }
+    html[data-theme="warm"][data-mode="dark"] {
+      --bg-app: #1B1714; --bg-surface: #241F1B; --bg-surface-2: #2F2823; --bg-card: #241F1B;
+      --text-primary: #F5EDE4; --text-secondary: #BCAFA2; --text-muted: #86796C;
+      --border-subtle: rgba(245,237,228,0.09); --border-strong: rgba(245,237,228,0.17);
+      --accent: #DC8669; --accent-soft: rgba(220,134,105,0.20); --accent-fg: #1B120E;
+    }
+
+    /* Nordic Frost */
+    html[data-theme="nordic"] {
+      --radius-card: 14px;
+      --bg-app: #F4F7FA; --bg-surface: #FFFFFF; --bg-surface-2: #E8EFF5; --bg-card: #FFFFFF;
+      --bg-hover: rgba(70,122,155,0.08);
+      --text-primary: #141E28; --text-secondary: #4D5E6F; --text-muted: #8192A3;
+      --border-subtle: rgba(20,30,40,0.09); --border-strong: rgba(20,30,40,0.16);
+      --accent: #467A9B; --accent-soft: rgba(70,122,155,0.14); --accent-fg: #FFFFFF;
+      --art-stroke: rgba(70,122,155,0.25); --art-fill: rgba(70,122,155,0.05);
+    }
+    html[data-theme="nordic"][data-mode="dark"] {
+      --bg-app: #11171E; --bg-surface: #18202A; --bg-surface-2: #222C38; --bg-card: #18212B;
+      --text-primary: #EDF3F9; --text-secondary: #A4B5C6; --text-muted: #6F8294;
+      --border-subtle: rgba(237,243,249,0.09); --border-strong: rgba(237,243,249,0.17);
+      --accent: #6CA6CB; --accent-soft: rgba(108,166,203,0.20); --accent-fg: #0D161F;
+    }
+
+    /* Matcha Calm */
+    html[data-theme="matcha"] {
+      --radius-card: 18px;
+      --bg-app: #F4F5EE; --bg-surface: #FBFBF7; --bg-surface-2: #E8EBDF; --bg-card: #FCFCF8;
+      --bg-hover: rgba(101,138,97,0.09);
+      --text-primary: #1F291E; --text-secondary: #556353; --text-muted: #849281;
+      --border-subtle: rgba(31,41,30,0.09); --border-strong: rgba(31,41,30,0.16);
+      --accent: #658A61; --accent-soft: rgba(101,138,97,0.16); --accent-fg: #FAFCF9;
+      --art-stroke: rgba(101,138,97,0.26); --art-fill: rgba(101,138,97,0.06);
+    }
+    html[data-theme="matcha"][data-mode="dark"] {
+      --bg-app: #141A14; --bg-surface: #1C241C; --bg-surface-2: #253025; --bg-card: #1C241D;
+      --text-primary: #EEF2EB; --text-secondary: #AEB9AA; --text-muted: #788675;
+      --border-subtle: rgba(238,242,235,0.09); --border-strong: rgba(238,242,235,0.17);
+      --accent: #8AB385; --accent-soft: rgba(138,179,133,0.20); --accent-fg: #0F170F;
+    }
+
+    /* AMOLED Mode */
+    html[data-mode="amoled"] {
+      --bg-app: #000000; --bg-surface: #0D0D0F; --bg-surface-2: #17171B; --bg-card: #09090B;
+      --bg-hover: rgba(255,255,255,0.07);
+      --text-primary: #FFFFFF; --text-secondary: #A1A1AA; --text-muted: #71717A;
+      --border-subtle: #242429; --border-strong: #32323A;
+      --art-stroke: rgba(169,156,232,0.20);
+    }
+    html[data-theme="pastel"][data-mode="amoled"][data-accent="lavender"] { --accent: #A99CE8; --accent-soft: rgba(169,156,232,0.22); --accent-fg: #0A0912; }
+    html[data-theme="pastel"][data-mode="amoled"][data-accent="sage"]     { --accent: #8EC0A0; --accent-soft: rgba(142,192,160,0.22); --accent-fg: #09120C; }
+    html[data-theme="pastel"][data-mode="amoled"][data-accent="sky"]      { --accent: #87B9DC; --accent-soft: rgba(135,185,220,0.22); --accent-fg: #081018; }
+    html[data-theme="pastel"][data-mode="amoled"][data-accent="peach"]    { --accent: #E5A687; --accent-soft: rgba(229,166,135,0.22); --accent-fg: #180E09; }
+    html[data-theme="pastel"][data-mode="amoled"][data-accent="rose"]     { --accent: #DC98AE; --accent-soft: rgba(220,152,174,0.22); --accent-fg: #180A10; }
+    html[data-theme="warm"][data-mode="amoled"]   { --accent: #DC8669; --accent-soft: rgba(220,134,105,0.22); --accent-fg: #180D09; }
+    html[data-theme="nordic"][data-mode="amoled"] { --accent: #6CA6CB; --accent-soft: rgba(108,166,203,0.22); --accent-fg: #081018; }
+    html[data-theme="matcha"][data-mode="amoled"] { --accent: #8AB385; --accent-soft: rgba(138,179,133,0.22); --accent-fg: #0A120A; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 13.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ico { width: 15px; height: 15px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+    .ico-sm { width: 13px; height: 13px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+
+    /* Top Titlebar */
+    .topbar {
+      height: 40px;
+      min-height: 40px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      user-select: none;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .brand {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 13.5px; letter-spacing: -0.01em; padding-right: 4px;
+    }
+    .brand-badge {
+      width: 24px; height: 24px; border-radius: 7px;
+      background: var(--accent); color: var(--accent-fg);
+      display: grid; place-items: center; font-weight: 800; font-size: 12px;
+    }
+    .preview-pill {
+      font-size: 9.5px; font-weight: 600; letter-spacing: 0.04em;
+      padding: 2px 6px; border-radius: 6px;
+      background: var(--bg-surface-2); color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .btn {
+      height: 30px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--text-secondary); font-family: inherit; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer; white-space: nowrap; transition: background 0.14s, color 0.14s, border-color 0.14s;
+    }
+    .btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .btn.active { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+    .btn-primary {
+      background: var(--accent); color: var(--accent-fg); border-color: var(--accent);
+    }
+    .btn-primary:hover { filter: brightness(1.06); background: var(--accent); color: var(--accent-fg); }
+    .btn-outline { border-color: var(--border-strong); background: var(--bg-surface); }
+    .btn-icon { width: 30px; padding: 0; justify-content: center; }
+
+    /* Main 3-Pane Shell */
+    .shell {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Resizer Handle */
+    .resizer {
+      width: 5px;
+      cursor: col-resize;
+      background: transparent;
+      position: relative;
+      flex-shrink: 0;
+      z-index: 10;
+      transition: background 0.15s;
+    }
+    .resizer::after {
+      content: "";
+      position: absolute;
+      inset: 0 2px;
+      background: var(--border-subtle);
+      transition: background 0.15s;
+    }
+    .resizer:hover::after, .resizer.dragging::after { background: var(--accent); }
+
+    /* PANEL 1: Sidebar (Notebooks & Sections) */
+    .pane-sidebar {
+      width: 224px;
+      min-width: 175px;
+      max-width: 340px;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .pane-sidebar.collapsed, .pane-pages.collapsed { display: none; }
+    .resizer.hidden-resizer { display: none; }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sec-title-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px 4px;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-muted);
+    }
+    .nb-list, .sec-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      width: 100%; padding: 7px 9px; border-radius: 8px; border: none; background: transparent;
+      color: var(--text-secondary); font-family: inherit; font-size: 12.5px; font-weight: 550;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; text-align: left; transition: background 0.12s, color 0.12s;
+    }
+    .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+    .nav-item-main { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+    .nav-item-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nb-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+    .cnt-badge { font-size: 10.5px; color: var(--text-muted); font-weight: 600; flex-shrink: 0; }
+
+    .sec-group-hdr {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 9px; font-size: 11.5px; font-weight: 650; color: var(--text-muted);
+      cursor: pointer; border-radius: 7px; border: none; background: transparent; width: 100%; text-align: left;
+    }
+    .sec-group-hdr:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .sec-group-kids { padding-left: 14px; display: flex; flex-direction: column; gap: 2px; }
+    .sec-group-kids.collapsed { display: none; }
+
+    .sidebar-bottom {
+      border-top: 1px solid var(--border-subtle);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sync-mini {
+      margin-top: 4px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 11.5px;
+    }
+    .sync-mini:hover { border-color: var(--accent); }
+    .dot-live {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--sage);
+      box-shadow: 0 0 0 3px var(--sage-soft); display: inline-block; margin-right: 6px;
+    }
+
+    /* PANEL 2: Page List */
+    .pane-pages {
+      width: 232px;
+      min-width: 185px;
+      max-width: 360px;
+      background: color-mix(in srgb, var(--bg-surface) 96%, var(--bg-app));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .pages-hdr {
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .pages-hdr-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pages-sec-name { font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .search-box {
+      display: flex; align-items: center; gap: 7px;
+      background: var(--bg-surface-2); border: 1px solid transparent;
+      border-radius: 8px; padding: 0 9px; height: 30px;
+    }
+    .search-box:focus-within { border-color: var(--accent); background: var(--bg-surface); }
+    .search-box input {
+      border: none; outline: none; background: transparent; color: var(--text-primary);
+      font-family: inherit; font-size: 12px; width: 100%;
+    }
+    .filter-row { display: flex; gap: 4px; }
+    .chip-sm {
+      padding: 3px 7px; border-radius: 6px; border: none;
+      background: transparent; color: var(--text-muted); font-family: inherit;
+      font-size: 11px; font-weight: 600; cursor: pointer; transition: color 0.12s, background 0.12s;
+    }
+    .chip-sm:hover { color: var(--text-primary); background: var(--bg-hover); }
+    .chip-sm.active { background: var(--accent-soft); color: var(--accent); }
+
+    .pages-list {
+      flex: 1; overflow-y: auto; padding: 6px 8px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .page-card {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: background 0.12s;
+    }
+    .page-card:hover { background: var(--bg-hover); }
+    .page-card.active { background: var(--accent-soft); }
+    .page-card.is-subpage { margin-left: 14px; border-left: 1.5px solid var(--border-strong); border-top-left-radius: 2px; border-bottom-left-radius: 2px; }
+    .pc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pc-title { font-size: 12.5px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pc-right { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .pc-sub {
+      font-size: 11px; color: var(--text-muted);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35;
+    }
+    .pc-chk { font-size: 10px; color: var(--sage); font-weight: 600; }
+
+    /* PANEL 3: Block Editor */
+    .pane-editor {
+      flex: 1;
+      min-width: 300px;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle Paper Background Layer (from Android paper themes) */
+    .paper-bg-layer {
+      position: absolute;
+      inset: 42px 0 30px 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .paper-art-svg {
+      position: absolute; right: 20px; bottom: 18px; width: 320px; max-width: 48%; height: auto; opacity: 0.85;
+    }
+    @keyframes planeDrift {
+      0%   { transform: translate(-180px, 52px) rotate(-14deg); opacity: 0; }
+      12%  { opacity: 1; }
+      52%  { transform: translate(-40px, -12px) rotate(-6deg); opacity: 1; }
+      88%  { opacity: 1; }
+      100% { transform: translate(90px, -74px) rotate(-15deg); opacity: 0; }
+    }
+    .plane-anim { animation: planeDrift 12s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+    html[data-paper="gingham"] .editor-scroll {
+      background-image:
+        repeating-linear-gradient(90deg, rgba(125,110,199,0.045) 0 18px, transparent 18px 36px),
+        repeating-linear-gradient(0deg, rgba(125,110,199,0.045) 0 18px, transparent 18px 36px);
+    }
+    html[data-paper="clouds"] .editor-scroll {
+      background-image: linear-gradient(180deg, rgba(92,146,186,0.08) 0%, transparent 45%);
+    }
+    html[data-paper="dots"] .editor-scroll {
+      background-image: radial-gradient(var(--border-strong) 1.1px, transparent 1.1px);
+      background-size: 22px 22px;
+    }
+
+    /* Editor Toolbar */
+    .editor-toolbar {
+      position: relative; z-index: 4;
+      min-height: 38px;
+      padding: 4px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      opacity: 0.88;
+      transition: opacity 0.15s;
+    }
+    .editor-toolbar:hover { opacity: 1; }
+    .tb-group { display: flex; align-items: center; gap: 2px; }
+    .tb-sep { width: 1px; height: 18px; background: var(--border-subtle); margin: 0 5px; }
+    .tb-btn {
+      height: 28px; min-width: 28px; padding: 0 7px; border-radius: 7px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--text-secondary); font-family: inherit; font-size: 11.5px; font-weight: 650;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+    }
+    .tb-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .tb-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+    /* Find in Note Bar */
+    .find-bar {
+      position: relative; z-index: 4;
+      padding: 6px 16px;
+      background: var(--bg-surface-2);
+      border-bottom: 1px solid var(--border-subtle);
+      display: none; align-items: center; gap: 8px; font-size: 12px;
+    }
+    .find-bar.open { display: flex; }
+    .find-bar input {
+      height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--border-strong);
+      background: var(--bg-surface); color: var(--text-primary); font-family: inherit; font-size: 12px; width: 220px; outline: none;
+    }
+    .find-bar input:focus { border-color: var(--accent); }
+
+    /* Editor Scroll Area (Left-Aligned Clean Document Flow) */
+    .editor-scroll {
+      position: relative; z-index: 2;
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 44px 84px 44px;
+      background: transparent;
+    }
+    .editor-inner {
+      width: 100%;
+      max-width: 760px;
+      transform-origin: top left;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ed-breadcrumb {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: var(--text-muted); margin-bottom: 2px;
+    }
+    .ed-title {
+      font-family: var(--font-heading);
+      font-size: 28px; font-weight: 750; letter-spacing: -0.025em; line-height: 1.22;
+      color: var(--text-primary); border: none; outline: none; background: transparent;
+      width: 100%; padding: 0; margin-bottom: 2px;
+    }
+    .ed-meta-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-bottom: 14px; margin-bottom: 10px; border-bottom: 1px solid var(--border-subtle);
+      font-size: 11.5px; color: var(--text-muted);
+    }
+    .tag-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .tag-pill.imp { background: var(--amber-soft); color: var(--amber); }
+    .tag-pill.qst { background: var(--sky-soft); color: var(--sky); }
+
+    /* Block Elements */
+    .block-row {
+      position: relative;
+      border-radius: 8px;
+      padding: 3px 6px 3px 0;
+      transition: background 0.12s;
+    }
+    .block-row:hover { background: color-mix(in srgb, var(--bg-hover) 55%, transparent); }
+    .block-row.search-hit { background: rgba(250, 204, 21, 0.24); }
+    .block-row.tag-imp { background: var(--amber-soft); padding: 10px 14px; border-radius: 10px; }
+    .block-row.tag-qst { background: var(--sky-soft); padding: 10px 14px; border-radius: 10px; }
+
+    .blk-h1 { font-family: var(--font-heading); font-size: 20px; font-weight: 750; line-height: 1.3; margin-top: 8px; outline: none; }
+    .blk-h2 { font-family: var(--font-heading); font-size: 16.5px; font-weight: 700; line-height: 1.35; margin-top: 6px; outline: none; }
+    .blk-h3 { font-size: 14.5px; font-weight: 700; color: var(--accent); margin-top: 4px; outline: none; }
+    .blk-p  { font-size: 14px; line-height: 1.7; color: var(--text-primary); outline: none; min-height: 24px; }
+    .blk-p:empty::before { content: attr(data-placeholder); color: var(--text-muted); pointer-events: none; }
+    .notepad-tail {
+      flex: 1;
+      min-height: 220px;
+      cursor: text;
+      outline: none;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-primary);
+      padding-top: 4px;
+    }
+    .notepad-tail:empty::before { content: attr(data-placeholder); color: var(--text-muted); opacity: 0.65; pointer-events: none; }
+    .blk-quote {
+      border-left: 3px solid var(--accent); padding: 6px 12px;
+      background: var(--bg-surface-2); border-radius: 0 8px 8px 0;
+      color: var(--text-secondary); font-style: italic; font-size: 13.5px; line-height: 1.6; outline: none;
+    }
+    .blk-code {
+      font-family: var(--font-mono); font-size: 12.2px; line-height: 1.55;
+      background: var(--bg-surface-2); border: 1px solid var(--border-subtle);
+      border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; outline: none;
+    }
+    .blk-divider { height: 1px; background: var(--border-strong); margin: 10px 0; }
+
+    /* Checklist Block (NO strikethrough on done — clean sage highlight + Selesai badge!) */
+    .blk-check {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 4px 8px 4px 2px; border-radius: 8px;
+    }
+    .blk-check.is-done { background: var(--sage-soft); }
+    .blk-check.indent-1 { margin-left: 24px; }
+    .chk-input {
+      appearance: none; -webkit-appearance: none;
+      width: 16px; height: 16px; margin-top: 3px; border-radius: 5px;
+      border: 1.6px solid var(--border-strong); background: var(--bg-surface);
+      cursor: pointer; flex-shrink: 0; transition: background 0.14s, border-color 0.14s;
+    }
+    .chk-input:hover { border-color: var(--accent); }
+    .chk-input:checked {
+      background: var(--sage); border-color: var(--sage);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+      background-size: 11px 11px; background-position: center; background-repeat: no-repeat;
+    }
+    .chk-text { flex: 1; outline: none; font-size: 13.8px; line-height: 1.55; min-height: 21px; }
+    .done-pill {
+      font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 6px;
+      background: transparent; color: var(--sage); margin-top: 2px; flex-shrink: 0; user-select: none;
+    }
+
+    /* Editable Table Block */
+    .blk-table-wrap {
+      margin: 8px 0; border: 1px solid var(--border-subtle); border-radius: 10px;
+      background: var(--bg-surface); overflow: hidden;
+    }
+    .tbl-tools {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 4px 10px; background: transparent; border-bottom: 1px solid var(--border-subtle);
+      font-size: 10.5px; color: var(--text-muted); opacity: 0.45; transition: opacity 0.15s;
+    }
+    .blk-table-wrap:hover .tbl-tools { opacity: 1; }
+    .ed-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ed-table th, .ed-table td {
+      border-bottom: 1px solid var(--border-subtle); border-right: 1px solid var(--border-subtle);
+      padding: 8px 12px; text-align: left; outline: none; min-width: 90px;
+    }
+    .ed-table th:last-child, .ed-table td:last-child { border-right: none; }
+    .ed-table tbody tr:last-child td { border-bottom: none; }
+    .ed-table th { background: color-mix(in srgb, var(--bg-surface-2) 55%, transparent); font-weight: 650; color: var(--text-secondary); font-size: 12px; }
+    .ed-table td:focus, .ed-table th:focus { background: var(--accent-soft); }
+
+    /* Inter-page link chip (compatible with Android data-note-link) */
+    .linote-link-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 1px 8px; border-radius: 6px;
+      background: var(--accent-soft); color: var(--accent);
+      font-weight: 600; font-size: 12.8px; cursor: pointer; text-decoration: none;
+    }
+    .linote-link-chip:hover { filter: brightness(0.95); text-decoration: underline; }
+    .ext-link { color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+    /* Image Block (Resizable) */
+    .blk-img-card {
+      margin: 6px 0; padding: 10px; border: 1px solid var(--border-subtle);
+      border-radius: 10px; background: var(--bg-surface-2); display: inline-flex; flex-direction: column; gap: 8px;
+      max-width: 100%;
+    }
+    .blk-img-card img { border-radius: 7px; display: block; max-width: 100%; height: auto; }
+    .blk-img-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-secondary); }
+
+    /* Bottom Statusbar */
+    .editor-status {
+      position: relative; z-index: 4;
+      height: 28px; min-height: 28px;
+      padding: 0 20px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 11px; color: var(--text-muted); user-select: none;
+    }
+    .status-left, .status-right { display: flex; align-items: center; gap: 12px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(12, 12, 22, 0.42);
+      backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 580px; max-height: 86vh;
+      background: var(--bg-surface); border: 1px solid var(--border-strong);
+      border-radius: 14px; box-shadow: var(--shadow-modal);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-hdr {
+      padding: 13px 16px; border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-weight: 700; font-size: 14px;
+    }
+    .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .modal-ftr {
+      padding: 11px 16px; border-top: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px; background: var(--bg-app);
+    }
+
+    .sim-banner {
+      padding: 8px 11px; border-radius: 9px;
+      background: var(--amber-soft); color: var(--amber);
+      font-size: 11.5px; font-weight: 650; display: flex; align-items: center; gap: 8px;
+    }
+    .card-row {
+      padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border-subtle);
+      background: var(--bg-app); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .theme-opt {
+      padding: 10px; border-radius: 10px; border: 1.5px solid var(--border-subtle);
+      background: var(--bg-app); cursor: pointer; text-align: left; font-family: inherit;
+      color: var(--text-primary); display: flex; flex-direction: column; gap: 3px;
+    }
+    .theme-opt.active { border-color: var(--accent); background: var(--accent-soft); }
+    .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+    }
+    .swatch.active { border-color: var(--text-primary); transform: scale(1.1); }
+    .field-input {
+      width: 100%; height: 34px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--bg-app);
+      color: var(--text-primary); font-family: inherit; font-size: 13px; outline: none;
+    }
+    .field-input:focus { border-color: var(--accent); }
+    .field-area {
+      width: 100%; min-height: 86px; padding: 10px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--bg-app);
+      color: var(--text-primary); font-family: inherit; font-size: 13px; outline: none; resize: vertical;
+    }
+
+    .search-result-item {
+      padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border-subtle);
+      background: var(--bg-app); cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+    }
+    .search-result-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    .toast {
+      position: fixed; bottom: 38px; left: 50%; transform: translateX(-50%) translateY(10px);
+      background: #181822; color: #F7F7FB; padding: 8px 15px; border-radius: 9px;
+      font-size: 12px; font-weight: 550; opacity: 0; pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s; z-index: 200; box-shadow: var(--shadow-md);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 860px) {
+      .pane-pages { width: 210px; min-width: 170px; }
+      .editor-scroll { padding: 16px 18px 56px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP CHROME -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand" title="Linote" style="padding-right:2px;">
+        <svg width="26" height="26" viewBox="14 14 80 80" xmlns="http://www.w3.org/2000/svg" style="border-radius:7px;display:block;flex-shrink:0;" aria-label="Linote">
+          <defs>
+            <linearGradient id="linoteAppGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#9D8FE0"/>
+              <stop offset="100%" stop-color="#6F61BA"/>
+            </linearGradient>
+          </defs>
+          <rect x="14" y="14" width="80" height="80" rx="18" fill="url(#linoteAppGrad)"/>
+          <path fill="#FFFFFF" fill-opacity="0.86" d="M42,60 L66,60 A8,8 0 0,1 74,68 A8,8 0 0,1 66,76 L42,76 A8,8 0 0,1 34,68 A8,8 0 0,1 42,60 Z"/>
+          <path fill="#FFFFFF" d="M42,30 A8,8 0 0,1 50,38 L50,68 A8,8 0 0,1 42,76 A8,8 0 0,1 34,68 L34,38 A8,8 0 0,1 42,30 Z"/>
+          <path fill="#F7B996" d="M65,37 A7,7 0 1,0 65,51 A7,7 0 1,0 65,37 Z"/>
+        </svg>
+      </div>
+      <span class="tb-sep" style="margin:0 2px;"></span>
+      <button class="btn btn-icon" id="btnToggleSidebar" type="button" title="Sembunyikan / Tampilkan Panel Notebook & Section">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+      </button>
+      <button class="btn btn-icon" id="btnTogglePages" type="button" title="Sembunyikan / Tampilkan Daftar Halaman (Panel Kiri 2)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>
+      </button>
+      <button class="btn btn-icon" id="btnFocusEditor" type="button" title="Mode Fokus: Sembunyikan Semua Panel Kiri (Ctrl+\)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+    </div>
+    <div class="topbar-right">
+      <button class="btn" id="btnGlobalSearch" type="button" title="Pencarian Global (Ctrl+K)" style="background:var(--bg-surface-2);color:var(--text-muted);padding:0 10px;height:28px;">
+        <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span style="font-weight:500;">Cari...</span>
+      </button>
+      <button class="btn" id="btnQuickNote" type="button" title="Catatan Cepat (Ctrl+Alt+N)">
+        <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+        <span>Catatan Cepat</span>
+      </button>
+      <button class="btn" id="btnImportExport" type="button">
+        <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        <span>Impor / Ekspor</span>
+      </button>
+      <button class="btn" id="btnSyncPanel" type="button">
+        <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        <span>Sync HP</span>
+      </button>
+      <button class="btn btn-icon" id="btnQuickMode" type="button" title="Ganti Light / Dark / AMOLED">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <button class="btn btn-icon" id="btnSettings" type="button" title="Pengaturan">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 3-PANEL RESIZABLE WORKSPACE -->
+  <div class="shell" id="mainShell">
+    <!-- PANEL 1: SIDEBAR -->
+    <aside class="pane-sidebar" id="paneSidebar">
+      <div class="sidebar-scroll">
+        <div>
+          <div class="sec-title-row">
+            <span>Notebook</span>
+            <button class="btn btn-icon" id="btnAddNotebook" type="button" title="Tambah Notebook (Ctrl+Shift+N)" style="width:22px;height:22px;">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            </button>
+          </div>
+          <div class="nb-list" id="nbList"></div>
+        </div>
+
+        <div>
+          <div class="sec-title-row">
+            <span>Section &amp; Grup</span>
+            <button class="btn btn-icon" id="btnAddSection" type="button" title="Tambah Section" style="width:22px;height:22px;">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            </button>
+          </div>
+          <div class="sec-list" id="secList"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button class="nav-item" id="btnOpenTrash" type="button">
+          <span class="nav-item-main">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            <span>Trash</span>
+          </span>
+          <span class="cnt-badge" id="trashCount">1</span>
+        </button>
+        <div class="sync-mini" id="syncMiniCard" title="Buka Panel Sinkronisasi (Simulasi)">
+          <div><span class="dot-live"></span><strong>Sync HP</strong></div>
+          <span style="font-size:10px;color:var(--accent);font-weight:700;">SIMULASI</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="resizer" id="resizer1" title="Seret untuk ubah lebar Sidebar"></div>
+
+    <!-- PANEL 2: PAGE LIST -->
+    <section class="pane-pages" id="panePages">
+      <div class="pages-hdr">
+        <div class="pages-hdr-top">
+          <div class="pages-sec-name" id="activeSecTitle">Kuliah</div>
+          <div style="display:flex;gap:3px;">
+            <button class="btn btn-icon" id="btnNewPage" type="button" style="width:26px;height:26px;color:var(--accent);" title="Halaman Baru (Ctrl+N)">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="search-box">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="pageFilterInput" placeholder="Filter halaman..." />
+        </div>
+        <div class="filter-row">
+          <button class="chip-sm active" data-pfilter="all" type="button">Semua</button>
+          <button class="chip-sm" data-pfilter="pinned" type="button">Disematkan</button>
+          <button class="chip-sm" data-pfilter="tagged" type="button">Bertanda</button>
+        </div>
+      </div>
+      <div class="pages-list" id="pagesList"></div>
+    </section>
+
+    <div class="resizer" id="resizer2" title="Seret untuk ubah lebar Daftar Halaman"></div>
+
+    <!-- PANEL 3: BLOCK EDITOR -->
+    <main class="pane-editor">
+      <div class="paper-bg-layer" id="paperBgLayer" aria-hidden="true"></div>
+
+      <div class="editor-toolbar">
+        <div class="tb-group">
+          <button class="tb-btn" data-cmd="bold" type="button" title="Tebal (Ctrl+B)"><b>B</b></button>
+          <button class="tb-btn" data-cmd="italic" type="button" title="Miring (Ctrl+I)"><i>I</i></button>
+          <button class="tb-btn" data-cmd="underline" type="button" title="Garis Bawah (Ctrl+U)"><u>U</u></button>
+          <button class="tb-btn" data-cmd="strikeThrough" type="button" title="Coret"><s>S</s></button>
+          <span class="tb-sep"></span>
+          <button class="tb-btn" data-add-block="h2" type="button" title="Tambah Subjudul H2">H2</button>
+          <button class="tb-btn" data-add-block="check" type="button" title="Tambah Checklist (Ctrl+1)">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+          </button>
+          <button class="tb-btn" data-add-block="table" type="button" title="Sisipkan Tabel">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+          </button>
+          <button class="tb-btn" id="btnAddImage" type="button" title="Tempel / Sisipkan Gambar">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          </button>
+          <button class="tb-btn" data-add-block="divider" type="button" title="Garis Pemisah">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+          </button>
+          <button class="tb-btn" id="btnAddPageLink" type="button" title="Tautan Antarhalaman (data-note-link)">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+        </div>
+
+        <div class="tb-group">
+          <button class="tb-btn" id="btnTagImp" type="button" title="Tandai Penting (Ctrl+2)">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
+          <button class="tb-btn" id="btnTagQst" type="button" title="Tandai Pertanyaan (Ctrl+3)">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          </button>
+          <button class="tb-btn" id="btnFindInNote" type="button" title="Cari di Halaman (Ctrl+F)">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+          <button class="tb-btn" id="btnPinPage" type="button" title="Sematkan Halaman">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="find-bar" id="findBar">
+        <span style="font-weight:600;">Cari di halaman:</span>
+        <input type="text" id="findInNoteInput" placeholder="Ketik kata kunci..." />
+        <span id="findCountLbl" style="color:var(--text-muted);">0 cocok</span>
+        <button class="btn" id="btnCloseFind" type="button" style="height:26px;margin-left:auto;">Tutup</button>
+      </div>
+
+      <div class="editor-scroll" id="editorScroll">
+        <div class="editor-inner" id="editorInner"></div>
+      </div>
+
+      <footer class="editor-status">
+        <div class="status-left">
+          <span id="saveStatus">Tersimpan otomatis (lokal)</span>
+          <span id="blockStats">0 blok</span>
+        </div>
+        <div class="status-right">
+          <button class="btn" id="btnZoomOut" type="button" style="height:22px;padding:0 5px;">−</button>
+          <span id="zoomLabel" style="cursor:pointer;font-weight:650;">100%</span>
+          <button class="btn" id="btnZoomIn" type="button" style="height:22px;padding:0 5px;">+</button>
+          <span style="color:var(--accent);font-weight:600;cursor:pointer;" id="statusSyncLink">Sync HP: SIMULASI</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MODAL: GLOBAL SEARCH -->
+  <div class="modal-backdrop" id="modalSearch">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span>Pencarian Global (Semua Notebook)</span>
+        <button class="btn btn-icon" data-close-modal="modalSearch" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input class="field-input" id="globalSearchInput" type="text" placeholder="Cari judul, isi paragraf, checklist, tabel, atau tag..." />
+        <div id="globalSearchResults" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: QUICK CAPTURE -->
+  <div class="modal-backdrop" id="modalQuickNote">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-hdr">
+        <span>Catatan Cepat (Quick Capture)</span>
+        <button class="btn btn-icon" data-close-modal="modalQuickNote" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input class="field-input" id="qcTitle" type="text" placeholder="Judul singkat (opsional)..." />
+        <textarea class="field-area" id="qcBody" placeholder="Tulis ide, tugas, atau tempel teks cepat di sini..."></textarea>
+        <div style="font-size:11.5px;color:var(--text-muted);">Akan disimpan sebagai halaman baru di section aktif.</div>
+      </div>
+      <div class="modal-ftr">
+        <button class="btn" data-close-modal="modalQuickNote" type="button">Batal</button>
+        <button class="btn btn-primary" id="btnQcSave" type="button">Simpan Catatan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SYNC HP (SIMULASI) -->
+  <div class="modal-backdrop" id="modalSync">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span>Sinkronisasi Windows ↔ Android</span>
+        <button class="btn btn-icon" data-close-modal="modalSync" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="sim-banner">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+          <span>SIMULASI — Tidak terhubung ke Google Drive / Telegram sungguhan di preview ini.</span>
+        </div>
+
+        <div class="card-row">
+          <div>
+            <div style="font-weight:700;font-size:13px;">Google Drive (appDataFolder) — SIMULASI</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);" id="simDriveTime">Sinkron terakhir: 27 Des 2026, 12:25 WIB • Antrean: 0</div>
+            <div style="font-size:11px;color:var(--text-muted);" id="simLocalChanges">Perubahan lokal tertunda: 2 blok • Mode aman: Impor 1-arah hingga Android diperbarui</div>
+          </div>
+          <button class="btn btn-primary" id="btnSimSyncNow" type="button">Sync Now</button>
+        </div>
+
+        <div class="card-row">
+          <div>
+            <div style="font-weight:700;font-size:13px;">Telegram Cloud Backup — SIMULASI</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);" id="simTgTime">Backup terakhir: 26 Des 2026, 21:10 WIB • AES-256-GCM + Passphrase wajib</div>
+            <div style="font-size:11px;color:var(--text-muted);">Format: linote-notes-*.json.gz.enc + linote-index.json</div>
+          </div>
+          <button class="btn btn-outline" id="btnSimBackupNow" type="button">Backup Now</button>
+        </div>
+
+        <div class="card-row">
+          <div>
+            <div style="font-weight:700;font-size:12.5px;">Perangkat Terhubung (SIMULASI)</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">Windows 11 Desktop (Perangkat ini) ↔ Linote Android (v25-telegram)</div>
+          </div>
+          <span class="preview-pill">SIMULASI</span>
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <button class="btn" data-close-modal="modalSync" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPOR / EKSPOR -->
+  <div class="modal-backdrop" id="modalIO">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span>Impor &amp; Ekspor (OneNote MHT / ZIP / JSON)</span>
+        <button class="btn btn-icon" data-close-modal="modalIO" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="sim-banner">
+          <span>SIMULASI WIZARD — Ekspor file di bawah bisa diunduh contoh, impor MHT bersifat simulasi laporan.</span>
+        </div>
+        <div class="card-row">
+          <div>
+            <div style="font-weight:700;font-size:13px;">Impor OneNote (.mht)</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">Mempertahankan tabel edit, checklist, gambar, dan menata kotak berjajar secara urut.</div>
+          </div>
+          <button class="btn btn-primary" id="btnSimImportMht" type="button">Simulasi Impor .mht</button>
+        </div>
+        <div id="mhtReportBox" style="display:none;padding:10px 12px;border-radius:9px;background:var(--sage-soft);font-size:12px;line-height:1.55;">
+          <strong>Laporan Impor (SIMULASI):</strong> 1 halaman terdeteksi (0 duplikat hash), 4 tabel edit berhasil dikonversi, 589 To Do selesai &amp; 38 belum selesai dipertahankan. 2 kotak mengambang diurutkan dari atas ke bawah.
+        </div>
+        <div class="card-row">
+          <div>
+            <div style="font-weight:700;font-size:13px;">Ekspor Halaman Aktif ke MHT / HTML</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">Menghasilkan file <code>multipart/related</code> UTF-8 (atau HTML bersih) siap dibuka kembali.</div>
+          </div>
+          <button class="btn btn-outline" id="btnDoExportHtml" type="button">Unduh Contoh .html</button>
+        </div>
+        <div class="card-row">
+          <div>
+            <div style="font-weight:700;font-size:13px;">Kirim Langsung ke OneNote Desktop (COM API)</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">Membutuhkan Microsoft OneNote Desktop terpasang di Windows.</div>
+          </div>
+          <button class="btn btn-outline" data-not-avail="true" type="button">Hubungkan OneNote</button>
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <button class="btn" data-close-modal="modalIO" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PENGATURAN -->
+  <div class="modal-backdrop" id="modalSettings">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span>Pengaturan Linote Windows</span>
+        <button class="btn btn-icon" data-close-modal="modalSettings" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">Tema Linote (Sesuai Android)</div>
+          <div class="theme-grid" id="themeGrid">
+            <button class="theme-opt active" data-set-theme="pastel" type="button"><strong>Pastel Minimal</strong><span style="font-size:11px;color:var(--text-secondary);">Bersih + 5 pilihan aksen</span></button>
+            <button class="theme-opt" data-set-theme="warm" type="button"><strong>Warm Paper</strong><span style="font-size:11px;color:var(--text-secondary);">Kertas hangat + judul Georgia</span></button>
+            <button class="theme-opt" data-set-theme="nordic" type="button"><strong>Nordic Frost</strong><span style="font-size:11px;color:var(--text-secondary);">Sejuk biru salju minimalis</span></button>
+            <button class="theme-opt" data-set-theme="matcha" type="button"><strong>Matcha Calm</strong><span style="font-size:11px;color:var(--text-secondary);">Hijau tenang fokus panjang</span></button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">Aksen Warna (Berlaku pada Tema Pastel)</div>
+          <div class="swatch-row" id="accentRow">
+            <button class="swatch active" data-set-accent="lavender" style="background:#7D6EC7;" title="Lavender" type="button"></button>
+            <button class="swatch" data-set-accent="sage" style="background:#68997B;" title="Sage" type="button"></button>
+            <button class="swatch" data-set-accent="sky" style="background:#5C92BA;" title="Sky" type="button"></button>
+            <button class="swatch" data-set-accent="peach" style="background:#D18460;" title="Peach" type="button"></button>
+            <button class="swatch" data-set-accent="rose" style="background:#C0738B;" title="Rose" type="button"></button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">Mode Tampilan &amp; Tema Kertas</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button class="btn btn-outline active" data-set-mode="light" type="button">Light</button>
+            <button class="btn btn-outline" data-set-mode="dark" type="button">Dark</button>
+            <button class="btn btn-outline" data-set-mode="amoled" type="button">AMOLED</button>
+            <button class="btn btn-outline" data-set-mode="system" type="button">System</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline active" data-set-paper="paperplane" type="button">Pesawat Kertas</button>
+            <button class="btn btn-outline" data-set-paper="plain" type="button">Polos</button>
+            <button class="btn btn-outline" data-set-paper="gingham" type="button">Piknik (Gingham)</button>
+            <button class="btn btn-outline" data-set-paper="clouds" type="button">Awan</button>
+            <button class="btn btn-outline" data-set-paper="dots" type="button">Titik</button>
+          </div>
+        </div>
+
+        <div class="card-row">
+          <div>
+            <div style="font-weight:700;font-size:12.5px;">Lokasi Simpan SQLite &amp; Lampiran Lokal</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">%LOCALAPPDATA%\Linote\vault.db (WAL + FTS5)</div>
+          </div>
+          <button class="btn btn-outline" data-not-avail="true" type="button">Ubah Folder</button>
+        </div>
+
+        <div class="card-row">
+          <div>
+            <div style="font-weight:700;font-size:12.5px;">Pintasan Keyboard Utama</div>
+            <div style="font-size:11px;color:var(--text-secondary);">Ctrl+N Halaman • Ctrl+Shift+N Notebook • Ctrl+F Cari di Halaman • Ctrl+K Cari Semua • Ctrl+1 To Do • Ctrl+2 Penting • Ctrl+3 Tanya</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <button class="btn" data-close-modal="modalSettings" type="button">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TRASH -->
+  <div class="modal-backdrop" id="modalTrash">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-hdr">
+        <span>Trash (Pulihkan Catatan)</span>
+        <button class="btn btn-icon" data-close-modal="modalTrash" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="trashListBody"></div>
+      <div class="modal-ftr">
+        <button class="btn" data-close-modal="modalTrash" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD NOTEBOOK -->
+  <div class="modal-backdrop" id="modalNewNotebook">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="modal-hdr">
+        <span>Buat Notebook Baru</span>
+        <button class="btn btn-icon" data-close-modal="modalNewNotebook" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input class="field-input" id="newNbName" type="text" placeholder="Nama notebook (mis. Skripsi 2027)..." />
+        <div class="swatch-row" id="newNbColors">
+          <button class="swatch active" data-nb-color="#7D6EC7" style="background:#7D6EC7;" type="button"></button>
+          <button class="swatch" data-nb-color="#68997B" style="background:#68997B;" type="button"></button>
+          <button class="swatch" data-nb-color="#5C92BA" style="background:#5C92BA;" type="button"></button>
+          <button class="swatch" data-nb-color="#D18460" style="background:#D18460;" type="button"></button>
+          <button class="swatch" data-nb-color="#C0738B" style="background:#C0738B;" type="button"></button>
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <button class="btn" data-close-modal="modalNewNotebook" type="button">Batal</button>
+        <button class="btn btn-primary" id="btnCreateNbConfirm" type="button">Buat Notebook</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PICK INTER-PAGE LINK -->
+  <div class="modal-backdrop" id="modalLinkPicker">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-hdr">
+        <span>Sisipkan Tautan Antarhalaman</span>
+        <button class="btn btn-icon" data-close-modal="modalLinkPicker" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="linkPickerBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------- SAMPLE SVG IMAGE (OFFLINE DATA URI FOR PASTE/IMAGE DEMO) ---------- */
+      const SAMPLE_DIAGRAM_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="170" viewBox="0 0 520 170">' +
+        '<rect width="520" height="170" rx="12" fill="#F5F5FA"/>' +
+        '<rect x="24" y="54" width="120" height="58" rx="10" fill="#FFFFFF" stroke="#7D6EC7" stroke-width="2"/>' +
+        '<text x="84" y="88" font-family="Segoe UI,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#181822">Client PC</text>' +
+        '<rect x="200" y="54" width="120" height="58" rx="10" fill="#FFFFFF" stroke="#68997B" stroke-width="2"/>' +
+        '<text x="260" y="88" font-family="Segoe UI,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#181822">Router / NAT</text>' +
+        '<rect x="376" y="54" width="120" height="58" rx="10" fill="#FFFFFF" stroke="#5C92BA" stroke-width="2"/>' +
+        '<text x="436" y="88" font-family="Segoe UI,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#181822">Server DNS</text>' +
+        '<path d="M144 83 L198 83 M320 83 L374 83" stroke="#7D6EC7" stroke-width="2" stroke-dasharray="5 4"/>' +
+        '<text x="260" y="28" font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" text-anchor="middle" fill="#5E5C70">Diagram Topologi Ringkas (Gambar Lokal Terlampir)</text>' +
+        '</svg>'
+      );
+
+      /* ---------- INITIAL DATA (SESUAI BAGIAN 8 PROMPT) ---------- */
+      const state = {
+        theme: 'pastel',
+        mode: 'light',
+        accent: 'lavender',
+        paper: 'paperplane',
+        zoom: 100,
+        sidebarCollapsed: false,
+        pagesCollapsed: false,
+        pageFilter: 'all',
+        pageQuery: '',
+        findQuery: '',
+        activeNotebookId: 'nb_pribadi',
+        activeSectionId: 'sec_kuliah',
+        activePageId: 'n_jarkom',
+        newNbColor: '#7D6EC7',
+        groupCollapsed: { grp_arsip: false },
+        notebooks: [
+          {
+            id: 'nb_pribadi',
+            name: 'Catatan Pribadi',
+            color: '#7D6EC7',
+            sections: [
+              { id: 'sec_pekerjaan', name: 'Pekerjaan', group: null },
+              { id: 'sec_kuliah', name: 'Kuliah', group: null },
+              { id: 'sec_ide', name: 'Ide', group: null },
+              { id: 'sec_personal', name: 'Personal', group: null },
+              { id: 'sec_todo', name: 'To Do', group: null }
+            ],
+            groups: [
+              { id: 'grp_arsip', name: 'Arsip Semester', sectionIds: ['sec_kuliah'] }
+            ]
+          },
+          {
+            id: 'nb_proyek',
+            name: 'Proyek & Kerja',
+            color: '#68997B',
+            sections: [
+              { id: 'sec_android_import', name: 'Dari Android', group: null },
+              { id: 'sec_dok', name: 'Dokumentasi', group: null }
+            ],
+            groups: []
+          }
+        ],
+        pages: [
+          {
+            id: 'n_jarkom',
+            notebookId: 'nb_pribadi',
+            sectionId: 'sec_kuliah',
+            title: 'Catatan Jaringan Komputer',
+            updatedAt: '27 Des 2026, 11:40',
+            pinned: true,
+            isSubpage: false,
+            tags: ['Penting', 'Kuliah'],
+            blocks: [
+              { id: 'b1', type: 'h1', html: 'Ringkasan Arsitektur TCP/IP &amp; Subnetting' },
+              { id: 'b2', type: 'p', html: 'Protokol <b>TCP/IP</b> membagi pengiriman data menjadi empat lapisan utama agar paket dapat melintasi jaringan heterogen secara andal. Pada praktik lapangan, pemahaman <i>subnet mask</i>, tabel routing, dan mekanisme <u>three-way handshake</u> sangat menentukan kecepatan diagnosis gangguan koneksi.' },
+              { id: 'b3', type: 'p', tag: 'imp', html: '<b>Catatan Penting:</b> Selalu verifikasi MTU dan status VLAN trunk sebelum menaikkan tiket eskalasi ke tim core network. Lihat juga catatan terkait: <span class="linote-link-chip" contenteditable="false" data-note-link="n_ide_linote">Ide Pengembangan Linote</span>.' },
+              { id: 'b4', type: 'h2', html: 'Checklist Latihan Praktikum' },
+              { id: 'b5', type: 'check', text: 'Hitung pembagian blok CIDR /26 untuk 4 ruang lab', done: true, indent: 0 },
+              { id: 'b6', type: 'check', text: 'Uji ping &amp; traceroute antar VLAN di router mikrotik', done: false, indent: 0 },
+              { id: 'b7', type: 'check', text: 'Catat hasil capture Wireshark untuk port 53 (DNS)', done: false, indent: 1 },
+              { id: 'b8', type: 'h2', html: 'Tabel Perbandingan Protokol Utama (Bisa Diedit)' },
+              {
+                id: 'b9',
+                type: 'table',
+                headers: ['Protokol', 'Port Default', 'Transport', 'Keterangan'],
+                rows: [
+                  ['HTTP / HTTPS', '80 / 443', 'TCP', 'Lalu lintas web terenkripsi TLS'],
+                  ['DNS', '53', 'UDP / TCP', 'Resolusi nama domain ke alamat IP'],
+                  ['SSH', '22', 'TCP', 'Akses remote terminal aman']
+                ]
+              },
+              { id: 'b10', type: 'divider' },
+              { id: 'b11', type: 'quote', html: 'Jaringan yang baik bukan hanya cepat saat normal, tetapi tetap mudah dilacak ketika satu simpul gagal.' },
+              { id: 'b12', type: 'p', html: 'Referensi RFC resmi dapat dibaca melalui tautan <a class="ext-link" href="https://www.rfc-editor.org" target="_blank" rel="noopener">RFC Editor (IETF)</a> atau dicocokkan dengan <span class="linote-link-chip" contenteditable="false" data-note-link="n_rencana">Rencana Belajar</span>.' },
+              { id: 'b13', type: 'image', src: SAMPLE_DIAGRAM_SVG, widthPct: 82, caption: 'Topologi Jaringan Lab (contoh gambar tertanam)' }
+            ]
+          },
+          {
+            id: 'n_rencana',
+            notebookId: 'nb_pribadi',
+            sectionId: 'sec_kuliah',
+            title: 'Rencana Belajar',
+            updatedAt: '26 Des 2026, 20:15',
+            pinned: false,
+            isSubpage: false,
+            tags: ['To Do'],
+            blocks: [
+              { id: 'rb1', type: 'h2', html: 'Target Mingguan Semester Ini' },
+              { id: 'rb2', type: 'p', html: 'Fokus pada pemahaman konsep inti jaringan komputer, basis data SQLite WAL, dan persiapan topik skripsi.' },
+              { id: 'rb3', type: 'check', text: 'Review materi subnetting &amp; NAT (30 menit)', done: true, indent: 0 },
+              { id: 'rb4', type: 'check', text: 'Latihan soal routing statis dan OSPF', done: false, indent: 0 },
+              { id: 'rb5', type: 'p', tag: 'qst', html: '<b>Pertanyaan:</b> Apakah praktikum minggu depan memakai simulasi Packet Tracer atau perangkat fisik?' }
+            ]
+          },
+          {
+            id: 'n_rencana_sub',
+            notebookId: 'nb_pribadi',
+            sectionId: 'sec_kuliah',
+            title: 'Jadwal Ujian & Praktikum',
+            updatedAt: '26 Des 2026, 19:00',
+            pinned: false,
+            isSubpage: true,
+            tags: [],
+            blocks: [
+              { id: 'sb1', type: 'p', html: 'Subpage di bawah <b>Rencana Belajar</b> untuk mencatat jadwal ujian dan tenggat laporan.' },
+              { id: 'sb2', type: 'check', text: 'Kumpulkan laporan modul 4 sebelum Jumat jam 17:00', done: false, indent: 0 }
+            ]
+          },
+          {
+            id: 'n_meeting',
+            notebookId: 'nb_pribadi',
+            sectionId: 'sec_pekerjaan',
+            title: 'Catatan Meeting',
+            updatedAt: '27 Des 2026, 09:30',
+            pinned: true,
+            isSubpage: false,
+            tags: ['Penting'],
+            blocks: [
+              { id: 'mb1', type: 'h2', html: 'Evaluasi Order &amp; Aktivasi Layanan' },
+              { id: 'mb2', type: 'p', html: 'Ringkasan koordinasi mingguan terkait status order P1–P5 dan validasi dokumen BASO bersama tim OM.' },
+              { id: 'mb3', type: 'check', text: 'Kirim rekap order status Pending BASO ke grup koordinasi', done: true, indent: 0 },
+              { id: 'mb4', type: 'check', text: 'Konfirmasi nomor SID eksisting untuk order upgrade', done: false, indent: 0 }
+            ]
+          },
+          {
+            id: 'n_ide_linote',
+            notebookId: 'nb_pribadi',
+            sectionId: 'sec_ide',
+            title: 'Ide Pengembangan Linote',
+            updatedAt: '27 Des 2026, 12:10',
+            pinned: true,
+            isSubpage: false,
+            tags: ['Ide', 'Penting'],
+            blocks: [
+              { id: 'ib1', type: 'h2', html: 'Prioritas Utama Linote Windows' },
+              { id: 'ib2', type: 'p', html: 'Fokus menjaga <b>keamanan data</b>, kecepatan editor blok (target latensi ketik &lt; 30 ms), serta migrasi aman dari OneNote melalui format MHT.' },
+              { id: 'ib3', type: 'check', text: 'Kunci desain 3 panel yang bisa diubah ukurannya', done: true, indent: 0 },
+              { id: 'ib4', type: 'check', text: 'Uji spike performa 10.000 blok di awal Tahap 2', done: false, indent: 0 },
+              { id: 'ib5', type: 'p', html: 'Kembali ke <span class="linote-link-chip" contenteditable="false" data-note-link="n_jarkom">Catatan Jaringan Komputer</span>.' }
+            ]
+          },
+          {
+            id: 'n_belanja',
+            notebookId: 'nb_pribadi',
+            sectionId: 'sec_personal',
+            title: 'Daftar Belanja',
+            updatedAt: '25 Des 2026, 18:20',
+            pinned: false,
+            isSubpage: false,
+            tags: ['To Do'],
+            blocks: [
+              { id: 'bl1', type: 'h2', html: 'Kebutuhan Mingguan' },
+              { id: 'bl2', type: 'check', text: 'Biji kopi arabika 250g', done: true, indent: 0 },
+              { id: 'bl3', type: 'check', text: 'Kabel USB-C cadangan 1,5 meter', done: false, indent: 0 },
+              { id: 'bl4', type: 'check', text: 'Kertas A4 80 gsm 1 rim', done: false, indent: 0 }
+            ]
+          },
+          {
+            id: 'n_todo_harian',
+            notebookId: 'nb_pribadi',
+            sectionId: 'sec_todo',
+            title: 'Fokus Hari Ini',
+            updatedAt: '27 Des 2026, 08:05',
+            pinned: false,
+            isSubpage: false,
+            tags: ['To Do'],
+            blocks: [
+              { id: 'td1', type: 'check', text: 'Tinjau pratinjau Linote Windows Tahap 1', done: false, indent: 0 },
+              { id: 'td2', type: 'check', text: 'Siapkan 5–10 contoh file .mht dari OneNote untuk fixture uji', done: false, indent: 0 }
+            ]
+          },
+          {
+            id: 'n_android_sample',
+            notebookId: 'nb_proyek',
+            sectionId: 'sec_android_import',
+            title: 'Catatan Impor dari Linote Android',
+            updatedAt: '24 Des 2026, 22:00',
+            pinned: false,
+            isSubpage: false,
+            tags: ['Android'],
+            blocks: [
+              { id: 'an1', type: 'p', html: 'Contoh catatan datar yang diimpor satu arah dari <b>Linote Android</b> dengan ID asli tetap dipertahankan (<code>n_android_sample</code>).' },
+              { id: 'an2', type: 'check', text: 'Verifikasi kompatibilitas field versions dan locked/enc', done: true, indent: 0 }
+            ]
+          },
+          {
+            id: 'n_dok_arsitektur',
+            notebookId: 'nb_proyek',
+            sectionId: 'sec_dok',
+            title: 'Ringkasan Skema SQLite Lokal',
+            updatedAt: '27 Des 2026, 10:15',
+            pinned: false,
+            isSubpage: false,
+            tags: [],
+            blocks: [
+              { id: 'dk1', type: 'p', html: 'Penyimpanan desktop memakai SQLite mode WAL dengan tabel terpisah untuk <b>notebooks</b>, <b>sections</b>, <b>pages</b>, <b>blocks</b>, <b>attachments</b>, dan indeks pencarian <b>FTS5</b>.' }
+            ]
+          }
+        ],
+        trashedPages: [
+          {
+            id: 'n_trash_1',
+            notebookId: 'nb_pribadi',
+            sectionId: 'sec_personal',
+            title: 'Draf Lama (Terhapus)',
+            updatedAt: '20 Des 2026, 14:10',
+            pinned: false,
+            isSubpage: false,
+            tags: [],
+            blocks: [{ id: 'tr1', type: 'p', html: 'Catatan ini berada di Trash dan dapat dipulihkan kapan saja.' }]
+          }
+        ]
+      };
+
+      const $ = id => document.getElementById(id);
+      let toastTimer = null;
+      let saveTimer = null;
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function stripHtml(html) {
+        const d = document.createElement('div');
+        d.innerHTML = html || '';
+        return (d.textContent || '').trim();
+      }
+
+      function getActiveNotebook() {
+        return state.notebooks.find(n => n.id === state.activeNotebookId) || state.notebooks[0];
+      }
+
+      function getActivePage() {
+        return state.pages.find(p => p.id === state.activePageId) || null;
+      }
+
+      function markSaved() {
+        $('saveStatus').textContent = 'Menyimpan...';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          $('saveStatus').textContent = 'Tersimpan otomatis • ' + hh + ':' + mm;
+        }, 320);
+      }
+
+      /* ---------- PAPER ARTWORK (FROM ANDROID PAPERPLANE THEME) ---------- */
+      function renderPaperArt() {
+        const layer = $('paperBgLayer');
+        if (state.paper === 'paperplane') {
+          layer.innerHTML = `
+            <svg class="paper-art-svg" viewBox="0 0 380 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M24 195 C 102 178, 146 126, 200 116 C 250 107, 286 72, 348 36" stroke="var(--art-stroke)" stroke-width="1.5" stroke-dasharray="5 7" stroke-linecap="round"/>
+              <g class="plane-anim">
+                <path d="M206 112 L244 95 L221 126 L215 117 Z" fill="var(--art-fill)" stroke="var(--art-stroke)" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M244 95 L215 117 L217 129 L223 121" stroke="var(--art-stroke)" stroke-width="1.4" stroke-linejoin="round"/>
+              </g>
+            </svg>`;
+        } else {
+          layer.innerHTML = '';
+        }
+      }
+
+      /* ---------- RENDER SIDEBAR ---------- */
+      function renderSidebar() {
+        const nbList = $('nbList');
+        nbList.innerHTML = state.notebooks.map(nb => {
+          const count = state.pages.filter(p => p.notebookId === nb.id).length;
+          return `
+            <button class="nav-item ${nb.id === state.activeNotebookId ? 'active' : ''}" data-pick-nb="${nb.id}" type="button">
+              <span class="nav-item-main">
+                <span class="nb-dot" style="background:${nb.color};"></span>
+                <span>${esc(nb.name)}</span>
+              </span>
+              <span class="cnt-badge">${count}</span>
+            </button>`;
+        }).join('');
+
+        const nb = getActiveNotebook();
+        const secList = $('secList');
+        const groupedIds = new Set((nb.groups || []).flatMap(g => g.sectionIds));
+        const standalone = nb.sections.filter(s => !groupedIds.has(s.id));
+
+        let html = standalone.map(sec => renderSectionItem(sec)).join('');
+        (nb.groups || []).forEach(grp => {
+          const collapsed = !!state.groupCollapsed[grp.id];
+          const kids = nb.sections.filter(s => grp.sectionIds.includes(s.id));
+          html += `
+            <div style="margin-top:4px;">
+              <button class="sec-group-hdr" data-toggle-grp="${grp.id}" type="button">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${collapsed ? '<path d="m9 18 6-6-6-6"/>' : '<path d="m6 9 6 6 6-6"/>'}</svg>
+                <span>${esc(grp.name)}</span>
+              </button>
+              <div class="sec-group-kids ${collapsed ? 'collapsed' : ''}">
+                ${kids.map(sec => renderSectionItem(sec)).join('')}
+              </div>
+            </div>`;
+        });
+        secList.innerHTML = html;
+        $('trashCount').textContent = state.trashedPages.length;
+
+        nbList.querySelectorAll('[data-pick-nb]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeNotebookId = btn.dataset.pickNb;
+            const newNb = getActiveNotebook();
+            state.activeSectionId = newNb.sections[0]?.id || '';
+            const firstPage = state.pages.find(p => p.notebookId === newNb.id && p.sectionId === state.activeSectionId);
+            state.activePageId = firstPage ? firstPage.id : '';
+            renderAll();
+          });
+        });
+
+        secList.querySelectorAll('[data-pick-sec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeSectionId = btn.dataset.pickSec;
+            const firstPage = state.pages.find(p => p.notebookId === state.activeNotebookId && p.sectionId === state.activeSectionId);
+            state.activePageId = firstPage ? firstPage.id : '';
+            renderAll();
+          });
+        });
+
+        secList.querySelectorAll('[data-toggle-grp]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const gid = btn.dataset.toggleGrp;
+            state.groupCollapsed[gid] = !state.groupCollapsed[gid];
+            renderSidebar();
+          });
+        });
+      }
+
+      function renderSectionItem(sec) {
+        const count = state.pages.filter(p => p.notebookId === state.activeNotebookId && p.sectionId === sec.id).length;
+        return `
+          <button class="nav-item ${sec.id === state.activeSectionId ? 'active' : ''}" data-pick-sec="${sec.id}" type="button">
+            <span class="nav-item-main">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+              <span>${esc(sec.name)}</span>
+            </span>
+            <span class="cnt-badge">${count}</span>
+          </button>`;
+      }
+
+      /* ---------- RENDER PAGE LIST (PANEL 2) ---------- */
+      function renderPages() {
+        const nb = getActiveNotebook();
+        const sec = nb.sections.find(s => s.id === state.activeSectionId);
+        $('activeSecTitle').textContent = sec ? sec.name : 'Halaman';
+
+        let items = state.pages.filter(p => p.notebookId === state.activeNotebookId && p.sectionId === state.activeSectionId);
+        if (state.pageFilter === 'pinned') items = items.filter(p => p.pinned);
+        if (state.pageFilter === 'tagged') items = items.filter(p => (p.tags && p.tags.length > 0) || p.blocks.some(b => b.tag));
+        if (state.pageQuery.trim()) {
+          const q = state.pageQuery.trim().toLowerCase();
+          items = items.filter(p =>
+            p.title.toLowerCase().includes(q) ||
+            p.blocks.some(b => stripHtml(b.html || b.text || '').toLowerCase().includes(q))
+          );
+        }
+
+        const list = $('pagesList');
+        if (!items.length) {
+          list.innerHTML = '<div style="padding:20px 10px;text-align:center;color:var(--text-muted);font-size:12px;">Belum ada halaman di section ini. Klik <b>+ Halaman</b> untuk membuat baru.</div>';
+          return;
+        }
+
+        list.innerHTML = items.map(p => {
+          const checks = p.blocks.filter(b => b.type === 'check');
+          const doneCount = checks.filter(b => b.done).length;
+          const shortDate = (p.updatedAt || '').split(',')[0];
+          return `
+            <div class="page-card ${p.id === state.activePageId ? 'active' : ''} ${p.isSubpage ? 'is-subpage' : ''}" data-open-page="${p.id}">
+              <div class="pc-top">
+                <div class="pc-title">${esc(p.title || 'Tanpa Judul')}</div>
+                <div class="pc-right">
+                  ${checks.length ? `<span class="pc-chk">${doneCount}/${checks.length}</span>` : ''}
+                  ${p.pinned ? '<svg class="ico-sm" style="width:11px;height:11px;color:var(--amber);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>' : ''}
+                </div>
+              </div>
+              <div class="pc-sub">${esc(shortDate)}</div>
+            </div>`;
+        }).join('');
+
+        list.querySelectorAll('[data-open-page]').forEach(card => {
+          card.addEventListener('click', () => {
+            state.activePageId = card.dataset.openPage;
+            renderPages();
+            renderEditor();
+          });
+        });
+      }
+
+      /* ---------- RENDER BLOCK EDITOR (PANEL 3) ---------- */
+      function renderEditor() {
+        const inner = $('editorInner');
+        const page = getActivePage();
+        inner.style.transform = `scale(${state.zoom / 100})`;
+        $('zoomLabel').textContent = state.zoom + '%';
+
+        if (!page) {
+          inner.innerHTML = '<div style="padding:36px 0;color:var(--text-muted);">Pilih atau buat halaman baru untuk mulai menulis.</div>';
+          $('blockStats').textContent = '0 blok';
+          return;
+        }
+
+        const nb = state.notebooks.find(n => n.id === page.notebookId);
+        const sec = nb?.sections.find(s => s.id === page.sectionId);
+        $('btnPinPage').classList.toggle('active', !!page.pinned);
+
+        const q = state.findQuery.trim().toLowerCase();
+        let matchCount = 0;
+
+        const blocksHtml = page.blocks.map((b, idx) => {
+          const textVal = stripHtml(b.html || b.text || '').toLowerCase();
+          const isHit = q && textVal.includes(q);
+          if (isHit) matchCount++;
+          const tagCls = b.tag === 'imp' ? 'tag-imp' : (b.tag === 'qst' ? 'tag-qst' : '');
+          const hitCls = isHit ? 'search-hit' : '';
+
+          if (b.type === 'h1' || b.type === 'h2' || b.type === 'h3' || b.type === 'p' || b.type === 'quote' || b.type === 'code') {
+            return `
+              <div class="block-row ${tagCls} ${hitCls}" data-block-id="${b.id}">
+                <div class="blk-${b.type}" contenteditable="true" spellcheck="false" data-edit-html="${b.id}">${b.html}</div>
+              </div>`;
+          }
+
+          if (b.type === 'check') {
+            return `
+              <div class="block-row ${hitCls}" data-block-id="${b.id}">
+                <div class="blk-check ${b.done ? 'is-done' : ''} ${b.indent ? 'indent-1' : ''}">
+                  <input class="chk-input" type="checkbox" data-chk-id="${b.id}" ${b.done ? 'checked' : ''} />
+                  <div class="chk-text" contenteditable="true" spellcheck="false" data-edit-chk="${b.id}">${b.text}</div>
+                  ${b.done ? '<span class="done-pill">Selesai</span>' : ''}
+                </div>
+              </div>`;
+          }
+
+          if (b.type === 'divider') {
+            return `<div class="block-row" data-block-id="${b.id}"><div class="blk-divider"></div></div>`;
+          }
+
+          if (b.type === 'image') {
+            return `
+              <div class="block-row" data-block-id="${b.id}">
+                <div class="blk-img-card" style="width:${b.widthPct || 80}%;">
+                  <img src="${b.src}" alt="${esc(b.caption || 'Gambar')}" />
+                  <div class="blk-img-bar">
+                    <span>${esc(b.caption || 'Gambar terlampir')}</span>
+                    <div style="display:flex;gap:4px;">
+                      <button class="chip-sm" data-img-sz="${b.id}:50" type="button">50%</button>
+                      <button class="chip-sm" data-img-sz="${b.id}:80" type="button">80%</button>
+                      <button class="chip-sm" data-img-sz="${b.id}:100" type="button">100%</button>
+                    </div>
+                  </div>
+                </div>
+              </div>`;
+          }
+
+          if (b.type === 'table') {
+            const ths = b.headers.map((h, ci) => `<th contenteditable="true" spellcheck="false" data-tbl-h="${b.id}:${ci}">${esc(h)}</th>`).join('');
+            const trs = b.rows.map((row, ri) =>
+              '<tr>' + row.map((cell, ci) => `<td contenteditable="true" spellcheck="false" data-tbl-c="${b.id}:${ri}:${ci}">${esc(cell)}</td>`).join('') + '</tr>'
+            ).join('');
+            return `
+              <div class="block-row" data-block-id="${b.id}">
+                <div class="blk-table-wrap">
+                  <div class="tbl-tools">
+                    <span>Tabel Dapat Diedit (${b.rows.length} baris × ${b.headers.length} kolom • Tab antar sel)</span>
+                    <div style="display:flex;gap:4px;">
+                      <button class="chip-sm" data-tbl-act="addRow:${b.id}" type="button">+ Baris</button>
+                      <button class="chip-sm" data-tbl-act="addCol:${b.id}" type="button">+ Kolom</button>
+                      <button class="chip-sm" data-tbl-act="delRow:${b.id}" type="button">- Baris</button>
+                    </div>
+                  </div>
+                  <table class="ed-table">
+                    <thead><tr>${ths}</tr></thead>
+                    <tbody>${trs}</tbody>
+                  </table>
+                </div>
+              </div>`;
+          }
+          return '';
+        }).join('');
+
+        inner.innerHTML = `
+          <div class="ed-breadcrumb">
+            <span>${esc(nb?.name || '')} / ${esc(sec?.name || '')} ${page.isSubpage ? '• Subpage' : ''}</span>
+            <button class="btn btn-icon" id="btnTrashCurrent" type="button" style="width:26px;height:26px;color:var(--text-muted);" title="Pindah ke Trash"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+          </div>
+          <input class="ed-title" id="edTitleInput" type="text" value="${esc(page.title)}" placeholder="Judul halaman..." />
+          <div class="ed-meta-bar">
+            <span>Diubah ${esc(page.updatedAt)}</span>
+            ${(page.tags || []).map(t => `<span class="tag-pill ${t === 'Penting' ? 'imp' : (t === 'Pertanyaan' ? 'qst' : '')}">#${esc(t)}</span>`).join('')}
+          </div>
+          ${blocksHtml}
+          <div class="notepad-tail" id="notepadTail" contenteditable="true" spellcheck="false" data-placeholder="${page.blocks.length === 0 ? 'Mulai mengetik...' : ''}"></div>
+        `;
+
+        $('blockStats').textContent = page.blocks.length + ' blok • ID: ' + page.id;
+        $('findCountLbl').textContent = matchCount + ' cocok';
+
+        // Bind Title
+        $('edTitleInput').addEventListener('input', e => {
+          page.title = e.target.value;
+          markSaved();
+          renderPages();
+        });
+
+        // Bind Trash current page
+        $('btnTrashCurrent').addEventListener('click', () => {
+          state.trashedPages.unshift(page);
+          state.pages = state.pages.filter(p => p.id !== page.id);
+          const next = state.pages.find(p => p.notebookId === state.activeNotebookId && p.sectionId === state.activeSectionId);
+          state.activePageId = next ? next.id : '';
+          renderAll();
+          showToast('Halaman dipindahkan ke Trash (bisa dipulihkan)');
+        });
+
+        // Bind Rich HTML blocks
+        inner.querySelectorAll('[data-edit-html]').forEach(el => {
+          el.addEventListener('input', () => {
+            const b = page.blocks.find(x => x.id === el.dataset.editHtml);
+            if (b) { b.html = el.innerHTML; markSaved(); }
+          });
+        });
+
+        // Bind Checkboxes & Keyboard (Enter -> new item, Enter on empty -> paragraph, Backspace on empty -> remove/convert)
+        inner.querySelectorAll('[data-chk-id]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const b = page.blocks.find(x => x.id === chk.dataset.chkId);
+            if (b) { b.done = chk.checked; markSaved(); renderEditor(); renderPages(); }
+          });
+        });
+
+        inner.querySelectorAll('[data-edit-chk]').forEach(el => {
+          el.addEventListener('input', () => {
+            const b = page.blocks.find(x => x.id === el.dataset.editChk);
+            if (b) { b.text = el.innerHTML; markSaved(); }
+          });
+          el.addEventListener('keydown', e => {
+            const idx = page.blocks.findIndex(x => x.id === el.dataset.editChk);
+            if (idx < 0) return;
+            const b = page.blocks[idx];
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (!stripHtml(el.innerHTML)) {
+                b.type = 'p'; b.html = ''; delete b.done; delete b.text;
+                renderEditor();
+                focusBlock(b.id);
+              } else {
+                const nid = 'b_' + Date.now();
+                page.blocks.splice(idx + 1, 0, { id: nid, type: 'check', text: '', done: false, indent: b.indent || 0 });
+                renderEditor();
+                renderPages();
+                focusBlock(nid);
+              }
+            } else if (e.key === 'Backspace' && !stripHtml(el.innerHTML)) {
+              e.preventDefault();
+              page.blocks.splice(idx, 1);
+              renderEditor();
+              renderPages();
+            } else if (e.key === 'Tab') {
+              e.preventDefault();
+              b.indent = e.shiftKey ? 0 : 1;
+              renderEditor();
+              focusBlock(b.id);
+            }
+          });
+        });
+
+        // Bind Inter-page Links (data-note-link)
+        inner.querySelectorAll('[data-note-link]').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const target = state.pages.find(p => p.id === chip.dataset.noteLink);
+            if (!target) return;
+            state.activeNotebookId = target.notebookId;
+            state.activeSectionId = target.sectionId;
+            state.activePageId = target.id;
+            renderAll();
+            showToast('Membuka halaman tertaut: ' + target.title);
+          });
+        });
+
+        // Bind Editable Table cells & actions
+        inner.querySelectorAll('[data-tbl-h]').forEach(cell => {
+          cell.addEventListener('input', () => {
+            const [bid, ci] = cell.dataset.tblH.split(':');
+            const b = page.blocks.find(x => x.id === bid);
+            if (b) { b.headers[Number(ci)] = cell.textContent; markSaved(); }
+          });
+        });
+        inner.querySelectorAll('[data-tbl-c]').forEach(cell => {
+          cell.addEventListener('input', () => {
+            const [bid, ri, ci] = cell.dataset.tblC.split(':');
+            const b = page.blocks.find(x => x.id === bid);
+            if (b) { b.rows[Number(ri)][Number(ci)] = cell.textContent; markSaved(); }
+          });
+        });
+        inner.querySelectorAll('[data-tbl-act]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [act, bid] = btn.dataset.tblAct.split(':');
+            const b = page.blocks.find(x => x.id === bid);
+            if (!b) return;
+            if (act === 'addRow') b.rows.push(b.headers.map(() => ''));
+            if (act === 'addCol') { b.headers.push('Kolom ' + (b.headers.length + 1)); b.rows.forEach(r => r.push('')); }
+            if (act === 'delRow' && b.rows.length > 1) b.rows.pop();
+            markSaved();
+            renderEditor();
+          });
+        });
+
+        // Bind Image Resize
+        inner.querySelectorAll('[data-img-sz]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [bid, pct] = btn.dataset.imgSz.split(':');
+            const b = page.blocks.find(x => x.id === bid);
+            if (b) { b.widthPct = Number(pct); renderEditor(); }
+          });
+        });
+
+        const tail = $('notepadTail');
+        if (tail) {
+          tail.addEventListener('input', () => {
+            const html = tail.innerHTML;
+            if (!stripHtml(html)) return;
+            const last = page.blocks[page.blocks.length - 1];
+            if (last && last.type === 'p' && last._isTail) {
+              last.html = html;
+            } else {
+              page.blocks.push({ id: 'b_' + Date.now(), type: 'p', html, _isTail: true });
+            }
+            markSaved();
+            $('blockStats').textContent = page.blocks.length + ' blok • ID: ' + page.id;
+          });
+        }
+      }
+
+      function focusBlock(blockId) {
+        const el = document.querySelector(`[data-edit-chk="${blockId}"], [data-edit-html="${blockId}"]`);
+        if (el) el.focus();
+      }
+
+      function addBlockToPage(type) {
+        const page = getActivePage();
+        if (!page) return;
+        const id = 'b_' + Date.now();
+        if (type === 'p') page.blocks.push({ id, type: 'p', html: 'Ketik paragraf baru di sini...' });
+        if (type === 'h2') page.blocks.push({ id, type: 'h2', html: 'Subjudul Baru' });
+        if (type === 'check') page.blocks.push({ id, type: 'check', text: 'Tugas baru (tekan Enter untuk tambah)', done: false, indent: 0 });
+        if (type === 'divider') page.blocks.push({ id, type: 'divider' });
+        if (type === 'table') page.blocks.push({ id, type: 'table', headers: ['Kolom 1', 'Kolom 2', 'Kolom 3'], rows: [['', '', ''], ['', '', '']] });
+        if (type === 'image') page.blocks.push({ id, type: 'image', src: SAMPLE_DIAGRAM_SVG, widthPct: 75, caption: 'Gambar tertempel (contoh)' });
+        markSaved();
+        renderEditor();
+        renderPages();
+        focusBlock(id);
+      }
+
+      function createNewPage(title, initialBody) {
+        const id = 'n_' + Date.now();
+        const page = {
+          id,
+          notebookId: state.activeNotebookId,
+          sectionId: state.activeSectionId,
+          title: title || '',
+          updatedAt: 'Baru saja',
+          pinned: false,
+          isSubpage: false,
+          tags: [],
+          blocks: initialBody ? [{ id: 'b_' + Date.now(), type: 'p', html: esc(initialBody) }] : []
+        };
+        state.pages.unshift(page);
+        state.activePageId = id;
+        renderAll();
+        if (title) $('notepadTail')?.focus();
+        else $('edTitleInput')?.focus();
+      }
+
+      function renderAll() {
+        renderSidebar();
+        renderPages();
+        renderEditor();
+        renderPaperArt();
+      }
+
+      /* ---------- MODAL HELPERS ---------- */
+      function openModal(id) { $(id).classList.add('open'); }
+      function closeModal(id) { $(id).classList.remove('open'); }
+      document.querySelectorAll('[data-close-modal]').forEach(b => {
+        b.addEventListener('click', () => closeModal(b.dataset.closeModal));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(m => {
+        m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+      });
+
+      /* ---------- GLOBAL SEARCH ---------- */
+      function renderGlobalSearch() {
+        const q = $('globalSearchInput').value.trim().toLowerCase();
+        const box = $('globalSearchResults');
+        const hits = state.pages.filter(p => {
+          if (!q) return true;
+          return p.title.toLowerCase().includes(q) ||
+            (p.tags || []).some(t => t.toLowerCase().includes(q)) ||
+            p.blocks.some(b => stripHtml(b.html || b.text || '').toLowerCase().includes(q));
+        });
+        if (!hits.length) {
+          box.innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">Tidak ada catatan yang cocok.</div>';
+          return;
+        }
+        box.innerHTML = hits.map(p => {
+          const nb = state.notebooks.find(n => n.id === p.notebookId);
+          const sec = nb?.sections.find(s => s.id === p.sectionId);
+          const snippet = p.blocks.map(b => stripHtml(b.html || b.text || '')).find(t => !q || t.toLowerCase().includes(q)) || '';
+          return `
+            <div class="search-result-item" data-jump-page="${p.id}">
+              <div style="font-weight:700;font-size:13px;">${esc(p.title)}</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);">${esc(snippet.slice(0, 110))}</div>
+              <div style="font-size:10.5px;color:var(--accent);font-weight:600;">${esc(nb?.name || '')} → ${esc(sec?.name || '')}</div>
+            </div>`;
+        }).join('');
+        box.querySelectorAll('[data-jump-page]').forEach(el => {
+          el.addEventListener('click', () => {
+            const target = state.pages.find(p => p.id === el.dataset.jumpPage);
+            if (!target) return;
+            state.activeNotebookId = target.notebookId;
+            state.activeSectionId = target.sectionId;
+            state.activePageId = target.id;
+            closeModal('modalSearch');
+            renderAll();
+          });
+        });
+      }
+
+      /* ---------- TRASH MODAL ---------- */
+      function renderTrash() {
+        const body = $('trashListBody');
+        if (!state.trashedPages.length) {
+          body.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);text-align:center;padding:14px;">Trash kosong.</div>';
+          return;
+        }
+        body.innerHTML = state.trashedPages.map(p => `
+          <div class="card-row">
+            <div>
+              <div style="font-weight:700;font-size:13px;">${esc(p.title)}</div>
+              <div style="font-size:11px;color:var(--text-muted);">Diubah ${esc(p.updatedAt)}</div>
+            </div>
+            <button class="btn btn-primary" data-restore-id="${p.id}" type="button" style="height:28px;">Pulihkan</button>
+          </div>`).join('');
+        body.querySelectorAll('[data-restore-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = state.trashedPages.findIndex(p => p.id === btn.dataset.restoreId);
+            if (idx < 0) return;
+            const [restored] = state.trashedPages.splice(idx, 1);
+            state.pages.unshift(restored);
+            state.activeNotebookId = restored.notebookId;
+            state.activeSectionId = restored.sectionId;
+            state.activePageId = restored.id;
+            renderTrash();
+            renderAll();
+            showToast('Catatan dipulihkan dari Trash');
+          });
+        });
+      }
+
+      /* ---------- RESIZABLE PANES ---------- */
+      function bindResizer(resizerEl, targetEl, minW, maxW) {
+        let startX = 0, startW = 0, active = false;
+        resizerEl.addEventListener('pointerdown', e => {
+          active = true; startX = e.clientX; startW = targetEl.getBoundingClientRect().width;
+          resizerEl.classList.add('dragging');
+          document.body.style.userSelect = 'none';
+        });
+        window.addEventListener('pointermove', e => {
+          if (!active) return;
+          const next = Math.max(minW, Math.min(maxW, startW + (e.clientX - startX)));
+          targetEl.style.width = next + 'px';
+        });
+        window.addEventListener('pointerup', () => {
+          if (!active) return;
+          active = false;
+          resizerEl.classList.remove('dragging');
+          document.body.style.userSelect = '';
+        });
+      }
+      bindResizer($('resizer1'), $('paneSidebar'), 175, 340);
+      bindResizer($('resizer2'), $('panePages'), 205, 390);
+
+      /* ---------- WIRE ALL CONTROLS ---------- */
+      function syncLeftPanelsUI() {
+        $('paneSidebar').classList.toggle('collapsed', state.sidebarCollapsed);
+        $('resizer1').classList.toggle('hidden-resizer', state.sidebarCollapsed);
+        $('panePages').classList.toggle('collapsed', state.pagesCollapsed);
+        $('resizer2').classList.toggle('hidden-resizer', state.pagesCollapsed);
+        $('btnToggleSidebar').classList.toggle('active', state.sidebarCollapsed);
+        $('btnTogglePages').classList.toggle('active', state.pagesCollapsed);
+        $('btnFocusEditor').classList.toggle('active', state.sidebarCollapsed && state.pagesCollapsed);
+      }
+
+      $('btnToggleSidebar').addEventListener('click', () => {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        syncLeftPanelsUI();
+      });
+      $('btnTogglePages').addEventListener('click', () => {
+        state.pagesCollapsed = !state.pagesCollapsed;
+        syncLeftPanelsUI();
+      });
+      $('btnFocusEditor').addEventListener('click', () => {
+        const bothHidden = state.sidebarCollapsed && state.pagesCollapsed;
+        state.sidebarCollapsed = !bothHidden;
+        state.pagesCollapsed = !bothHidden;
+        syncLeftPanelsUI();
+        showToast(bothHidden ? 'Panel kiri ditampilkan kembali' : 'Mode fokus aktif (semua panel kiri disembunyikan)');
+      });
+
+      $('btnNewPage').addEventListener('click', () => createNewPage('', ''));
+      $('pageFilterInput').addEventListener('input', e => { state.pageQuery = e.target.value; renderPages(); });
+      document.querySelectorAll('[data-pfilter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-pfilter]').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+          state.pageFilter = btn.dataset.pfilter;
+          renderPages();
+        });
+      });
+
+      // Toolbar formatting & blocks
+      document.querySelectorAll('[data-cmd]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.execCommand(btn.dataset.cmd, false, null);
+          markSaved();
+        });
+      });
+      document.querySelectorAll('[data-add-block]').forEach(btn => {
+        btn.addEventListener('click', () => addBlockToPage(btn.dataset.addBlock));
+      });
+      $('btnAddImage').addEventListener('click', () => {
+        addBlockToPage('image');
+        showToast('Gambar contoh disisipkan (atau tempel screenshot Ctrl+V di editor)');
+      });
+
+      // Click anywhere in blank area of editor to type immediately like Windows Notepad
+      $('editorScroll').addEventListener('click', e => {
+        if (e.target === $('editorScroll') || e.target === $('editorInner')) {
+          $('notepadTail')?.focus();
+        }
+      });
+
+      // Clipboard image paste support
+      $('editorScroll').addEventListener('paste', e => {
+        const items = e.clipboardData?.items || [];
+        for (const it of items) {
+          if (it.type && it.type.startsWith('image/')) {
+            e.preventDefault();
+            const file = it.getAsFile();
+            const reader = new FileReader();
+            reader.onload = ev => {
+              const page = getActivePage();
+              if (!page) return;
+              page.blocks.push({ id: 'img_' + Date.now(), type: 'image', src: ev.target.result, widthPct: 75, caption: 'Screenshot ditempel dari clipboard' });
+              renderEditor();
+              showToast('Gambar dari clipboard berhasil ditempel');
+            };
+            reader.readAsDataURL(file);
+            return;
+          }
+        }
+      });
+
+      // Inter-page link picker
+      $('btnAddPageLink').addEventListener('click', () => {
+        const page = getActivePage();
+        if (!page) return;
+        const body = $('linkPickerBody');
+        body.innerHTML = state.pages.filter(p => p.id !== page.id).map(p => `
+          <button class="search-result-item" data-pick-link="${p.id}" type="button" style="text-align:left;">
+            <strong>${esc(p.title)}</strong>
+            <span style="font-size:11px;color:var(--text-muted);">ID: ${esc(p.id)} (data-note-link)</span>
+          </button>`).join('');
+        body.querySelectorAll('[data-pick-link]').forEach(b => {
+          b.addEventListener('click', () => {
+            const target = state.pages.find(p => p.id === b.dataset.pickLink);
+            if (target) {
+              page.blocks.push({
+                id: 'lnk_' + Date.now(),
+                type: 'p',
+                html: `Tautan terkait: <span class="linote-link-chip" contenteditable="false" data-note-link="${target.id}">${esc(target.title)}</span>`
+              });
+              closeModal('modalLinkPicker');
+              renderEditor();
+              showToast('Tautan antarhalaman ditambahkan');
+            }
+          });
+        });
+        openModal('modalLinkPicker');
+      });
+
+      // OneNote Tags (Penting & Tanya)
+      $('btnTagImp').addEventListener('click', () => {
+        const page = getActivePage(); if (!page) return;
+        if (!page.tags.includes('Penting')) page.tags.push('Penting');
+        page.blocks.push({ id: 'imp_' + Date.now(), type: 'p', tag: 'imp', html: '<b>Penting:</b> Tandai poin krusial di sini...' });
+        renderEditor(); renderPages(); showToast('Tag Penting (Ctrl+2) ditambahkan');
+      });
+      $('btnTagQst').addEventListener('click', () => {
+        const page = getActivePage(); if (!page) return;
+        if (!page.tags.includes('Pertanyaan')) page.tags.push('Pertanyaan');
+        page.blocks.push({ id: 'qst_' + Date.now(), type: 'p', tag: 'qst', html: '<b>Pertanyaan:</b> Tulis hal yang perlu dikonfirmasi...' });
+        renderEditor(); renderPages(); showToast('Tag Pertanyaan (Ctrl+3) ditambahkan');
+      });
+      $('btnPinPage').addEventListener('click', () => {
+        const page = getActivePage(); if (!page) return;
+        page.pinned = !page.pinned;
+        renderEditor(); renderPages();
+        showToast(page.pinned ? 'Halaman disematkan' : 'Sematan dilepas');
+      });
+
+      // Find in Note
+      $('btnFindInNote').addEventListener('click', () => {
+        $('findBar').classList.toggle('open');
+        if ($('findBar').classList.contains('open')) $('findInNoteInput').focus();
+        else { state.findQuery = ''; $('findInNoteInput').value = ''; renderEditor(); }
+      });
+      $('btnCloseFind').addEventListener('click', () => {
+        $('findBar').classList.remove('open'); state.findQuery = ''; $('findInNoteInput').value = ''; renderEditor();
+      });
+      $('findInNoteInput').addEventListener('input', e => { state.findQuery = e.target.value; renderEditor(); });
+
+      // Zoom
+      $('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(140, state.zoom + 10); renderEditor(); });
+      $('btnZoomOut').addEventListener('click', () => { state.zoom = Math.max(80, state.zoom - 10); renderEditor(); });
+      $('zoomLabel').addEventListener('click', () => { state.zoom = 100; renderEditor(); });
+
+      // Topbar Modals
+      $('btnGlobalSearch').addEventListener('click', () => { openModal('modalSearch'); renderGlobalSearch(); setTimeout(() => $('globalSearchInput').focus(), 40); });
+      $('globalSearchInput').addEventListener('input', renderGlobalSearch);
+
+      $('btnQuickNote').addEventListener('click', () => { openModal('modalQuickNote'); $('qcTitle').value = ''; $('qcBody').value = ''; setTimeout(() => $('qcBody').focus(), 40); });
+      $('btnQcSave').addEventListener('click', () => {
+        const body = $('qcBody').value.trim();
+        const title = $('qcTitle').value.trim() || (body.slice(0, 32) || 'Catatan Cepat');
+        if (!body && !$('qcTitle').value.trim()) return;
+        createNewPage(title, body);
+        closeModal('modalQuickNote');
+        showToast('Catatan cepat tersimpan di section aktif');
+      });
+
+      $('btnSyncPanel').addEventListener('click', () => openModal('modalSync'));
+      $('syncMiniCard').addEventListener('click', () => openModal('modalSync'));
+      $('statusSyncLink').addEventListener('click', () => openModal('modalSync'));
+
+      $('btnSimSyncNow').addEventListener('click', () => {
+        $('simDriveTime').textContent = 'Menyinkronkan (SIMULASI)...';
+        setTimeout(() => {
+          $('simDriveTime').textContent = 'Sinkron terakhir: Baru saja (SIMULASI) • Antrean: 0';
+          $('simLocalChanges').textContent = 'Perubahan lokal tertunda: 0 blok • Semua aman';
+          showToast('Simulasi Sync Google Drive selesai');
+        }, 550);
+      });
+      $('btnSimBackupNow').addEventListener('click', () => {
+        $('simTgTime').textContent = 'Mengenkripsi & mengunggah (SIMULASI)...';
+        setTimeout(() => {
+          $('simTgTime').textContent = 'Backup terakhir: Baru saja (SIMULASI) • AES-256-GCM + Passphrase';
+          showToast('Simulasi Backup Telegram Cloud selesai');
+        }, 600);
+      });
+
+      $('btnImportExport').addEventListener('click', () => openModal('modalIO'));
+      $('btnSimImportMht').addEventListener('click', () => {
+        $('mhtReportBox').style.display = 'block';
+        showToast('Simulasi impor MHT selesai — laporan tampil');
+      });
+      $('btnDoExportHtml').addEventListener('click', () => {
+        const page = getActivePage(); if (!page) return;
+        const doc = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(page.title)}</title></head><body><h1>${esc(page.title)}</h1>` +
+          page.blocks.map(b => b.type === 'check' ? `<p>[${b.done ? 'x' : ' '}] ${b.text}</p>` : (b.html ? `<p>${b.html}</p>` : '')).join('') +
+          '</body></html>';
+        const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = (page.title || 'catatan').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.html';
+        a.click();
+        showToast('Contoh ekspor HTML diunduh');
+      });
+
+      $('btnOpenTrash').addEventListener('click', () => { renderTrash(); openModal('modalTrash'); });
+      $('btnSettings').addEventListener('click', () => openModal('modalSettings'));
+
+      // Add Notebook & Section
+      $('btnAddNotebook').addEventListener('click', () => { $('newNbName').value = ''; openModal('modalNewNotebook'); setTimeout(() => $('newNbName').focus(), 40); });
+      $('newNbColors').querySelectorAll('[data-nb-color]').forEach(sw => {
+        sw.addEventListener('click', () => {
+          $('newNbColors').querySelectorAll('[data-nb-color]').forEach(x => x.classList.remove('active'));
+          sw.classList.add('active');
+          state.newNbColor = sw.dataset.nbColor;
+        });
+      });
+      $('btnCreateNbConfirm').addEventListener('click', () => {
+        const name = $('newNbName').value.trim();
+        if (!name) return;
+        const nbId = 'nb_' + Date.now();
+        const secId = 'sec_' + Date.now();
+        state.notebooks.push({ id: nbId, name, color: state.newNbColor, sections: [{ id: secId, name: 'Umum', group: null }], groups: [] });
+        state.activeNotebookId = nbId;
+        state.activeSectionId = secId;
+        state.activePageId = '';
+        closeModal('modalNewNotebook');
+        createNewPage(name, '');
+        showToast('Notebook "' + name + '" dibuat');
+      });
+
+      $('btnAddSection').addEventListener('click', () => {
+        const nb = getActiveNotebook();
+        const sid = 'sec_' + Date.now();
+        nb.sections.push({ id: sid, name: 'Section Baru ' + (nb.sections.length + 1), group: null });
+        state.activeSectionId = sid;
+        state.activePageId = '';
+        renderAll();
+        showToast('Section baru ditambahkan');
+      });
+
+      // Theme, Accent, Mode, Paper Controls
+      function applyThemeState() {
+        document.documentElement.dataset.theme = state.theme;
+        document.documentElement.dataset.accent = state.accent;
+        document.documentElement.dataset.paper = state.paper;
+        let effMode = state.mode;
+        if (effMode === 'system') {
+          effMode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.mode = effMode;
+        renderPaperArt();
+      }
+
+      document.querySelectorAll('[data-set-theme]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-set-theme]').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+          state.theme = btn.dataset.setTheme;
+          applyThemeState();
+          showToast('Tema: ' + btn.querySelector('strong').textContent);
+        });
+      });
+      document.querySelectorAll('[data-set-accent]').forEach(sw => {
+        sw.addEventListener('click', () => {
+          document.querySelectorAll('[data-set-accent]').forEach(x => x.classList.remove('active'));
+          sw.classList.add('active');
+          state.accent = sw.dataset.setAccent;
+          applyThemeState();
+        });
+      });
+      document.querySelectorAll('[data-set-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-set-mode]').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+          state.mode = btn.dataset.setMode;
+          applyThemeState();
+        });
+      });
+      document.querySelectorAll('[data-set-paper]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-set-paper]').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+          state.paper = btn.dataset.setPaper;
+          applyThemeState();
+          showToast('Kertas: ' + btn.textContent.trim());
+        });
+      });
+
+      $('btnQuickMode').addEventListener('click', () => {
+        const order = ['light', 'dark', 'amoled'];
+        state.mode = order[(order.indexOf(state.mode) + 1) % order.length];
+        document.querySelectorAll('[data-set-mode]').forEach(x => x.classList.toggle('active', x.dataset.setMode === state.mode));
+        applyThemeState();
+        showToast('Mode: ' + state.mode.toUpperCase());
+      });
+
+      // Unimplemented buttons message (exact wording from Section 8)
+      document.querySelectorAll('[data-not-avail]').forEach(btn => {
+        btn.addEventListener('click', () => showToast('Belum tersedia di preview'));
+      });
+
+      // Keyboard Shortcuts (Section 4.2)
+      window.addEventListener('keydown', e => {
+        if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+          e.preventDefault(); openModal('modalSearch'); renderGlobalSearch(); setTimeout(() => $('globalSearchInput').focus(), 30);
+        } else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
+          e.preventDefault(); $('findBar').classList.add('open'); $('findInNoteInput').focus();
+        } else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 's') {
+          e.preventDefault(); markSaved(); showToast('Tersimpan paksa (Ctrl+S)');
+        } else if (e.ctrlKey && !e.shiftKey && e.key === '1') {
+          e.preventDefault(); addBlockToPage('check');
+        } else if (e.ctrlKey && !e.shiftKey && e.key === '2') {
+          e.preventDefault(); $('btnTagImp').click();
+        } else if (e.ctrlKey && !e.shiftKey && e.key === '3') {
+          e.preventDefault(); $('btnTagQst').click();
+        } else if (e.ctrlKey && e.key === '\\') {
+          e.preventDefault(); $('btnFocusEditor').click();
+        } else if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+        }
+      });
+
+      applyThemeState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+name: Spike Windows Build (Tauri v2)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-spike-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Tauri v2 Windows Spike (.exe)
+        working-directory: spike/tauri-spike
+        run: cargo build --release
+
+      - name: Upload linote-spike.exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linote-spike-windows-x64
+          path: spike/tauri-spike/target/release/linote-spike.exe

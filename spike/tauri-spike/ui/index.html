@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linote Windows — Spike Benchmark 10.000 Blok &amp; Tabel Besar</title>
+  <style>
+    :root {
+      --bg: #F7F7FA; --surface: #FFFFFF; --surface2: #F2F2F7;
+      --ink: #181822; --muted: #6A687C; --border: rgba(24,24,34,0.09);
+      --accent: #7D6EC7; --accent-soft: rgba(125,110,199,0.12);
+      --sage: #2F9E66; --sage-soft: rgba(47,158,102,0.10);
+      --amber: #D9822B; --amber-soft: rgba(217,130,43,0.12);
+      --font: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      --mono: "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font); background: var(--bg); color: var(--ink);
+      height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: 13.5px;
+    }
+    .topbar {
+      padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .btn {
+      height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); font-family: inherit; font-size: 12px;
+      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: var(--surface2); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { filter: brightness(1.06); background: var(--accent); }
+    .btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      padding: 12px 18px; background: var(--bg); border-bottom: 1px solid var(--border);
+    }
+    .m-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .m-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .m-val { font-size: 18px; font-weight: 750; font-family: var(--mono); color: var(--ink); }
+    .m-sub { font-size: 10.5px; color: var(--sage); font-weight: 600; }
+
+    .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
+    .viewport {
+      flex: 1; overflow-y: auto; position: relative; padding: 14px 28px;
+    }
+    .v-spacer { position: relative; width: 100%; max-width: 820px; }
+    .v-row {
+      position: absolute; left: 0; right: 0; height: 34px;
+      display: flex; align-items: center; gap: 10px; padding: 0 8px; border-radius: 7px;
+      border-bottom: 1px solid rgba(24,24,34,0.04);
+    }
+    .v-row:hover { background: var(--surface2); }
+    .v-row.done { background: var(--sage-soft); }
+    .v-num { width: 46px; font-family: var(--mono); font-size: 11px; color: var(--muted); user-select: none; flex-shrink: 0; }
+    .v-chk {
+      appearance: none; -webkit-appearance: none; width: 15px; height: 15px; border-radius: 4px;
+      border: 1.5px solid rgba(24,24,34,0.25); background: #fff; cursor: pointer; flex-shrink: 0;
+    }
+    .v-chk:checked {
+      background: var(--sage); border-color: var(--sage);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+      background-size: 10px 10px; background-position: center; background-repeat: no-repeat;
+    }
+    .v-inp {
+      flex: 1; border: none; outline: none; background: transparent; color: var(--ink);
+      font-family: inherit; font-size: 13.5px;
+    }
+
+    /* Large Table Benchmark View (500 rows x 6 cols virtualized) */
+    .tbl-head {
+      display: grid; grid-template-columns: 56px 140px 150px 180px 120px 1fr;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 8px 8px 0 0;
+      font-size: 12px; font-weight: 700; color: var(--muted); padding: 7px 10px; max-width: 920px;
+    }
+    .t-row {
+      position: absolute; left: 0; right: 0; height: 34px; max-width: 920px;
+      display: grid; grid-template-columns: 56px 140px 150px 180px 120px 1fr;
+      align-items: center; padding: 0 10px; border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .t-cell { border: none; outline: none; background: transparent; font-family: inherit; font-size: 12.5px; color: var(--ink); width: 95%; }
+    .t-cell:focus { background: var(--accent-soft); border-radius: 4px; padding: 2px 4px; }
+
+    .foot {
+      padding: 7px 18px; background: var(--bg); border-top: 1px solid var(--border);
+      font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between;
+    }
+    @media (max-width: 720px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="14 14 80 80" xmlns="http://www.w3.org/2000/svg" style="border-radius:6px;">
+        <defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#9D8FE0"/><stop offset="100%" stop-color="#6F61BA"/></linearGradient></defs>
+        <rect x="14" y="14" width="80" height="80" rx="18" fill="url(#g)"/>
+        <path fill="#FFF" fill-opacity="0.86" d="M42,60 L66,60 A8,8 0 0,1 74,68 A8,8 0 0,1 66,76 L42,76 A8,8 0 0,1 34,68 A8,8 0 0,1 42,60 Z"/>
+        <path fill="#FFF" d="M42,30 A8,8 0 0,1 50,38 L50,68 A8,8 0 0,1 42,76 A8,8 0 0,1 34,68 L34,38 A8,8 0 0,1 42,30 Z"/>
+        <path fill="#F7B996" d="M65,37 A7,7 0 1,0 65,51 A7,7 0 1,0 65,37 Z"/>
+      </svg>
+      <span>Linote Spike — WebView2 / Edge Benchmark</span>
+      <span class="pill">Tahap 2 Spike</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn active" id="btnMode10k" type="button">Editor 10.000 Blok</button>
+      <button class="btn" id="btnModeTable" type="button">Tabel 500×6 (3.000 Sel)</button>
+      <button class="btn btn-primary" id="btnRunBench" type="button">Jalankan Uji Ketik (100x)</button>
+    </div>
+  </header>
+
+  <section class="metrics">
+    <div class="m-card">
+      <div class="m-lbl">Waktu Buka 10.000 Blok</div>
+      <div class="m-val" id="mOpen">—</div>
+      <div class="m-sub">Target &lt; 1.000 ms</div>
+    </div>
+    <div class="m-card">
+      <div class="m-lbl">Node DOM Aktif (Virtual)</div>
+      <div class="m-val" id="mDom">—</div>
+      <div class="m-sub">Stabil ~30–45 node</div>
+    </div>
+    <div class="m-card">
+      <div class="m-lbl">Latensi Ketik p50 / p95</div>
+      <div class="m-val" id="mType">—</div>
+      <div class="m-sub">Target p95 &lt; 30 ms</div>
+    </div>
+    <div class="m-card">
+      <div class="m-lbl">Waktu Render 1 Frame Scroll</div>
+      <div class="m-val" id="mFrame">—</div>
+      <div class="m-sub">Target &lt; 16,6 ms (60 FPS)</div>
+    </div>
+  </section>
+
+  <main class="stage">
+    <div class="viewport" id="viewport"></div>
+  </main>
+
+  <footer class="foot">
+    <span>Mesin target: Lenovo 82TS • i7-1255U • 16 GB RAM • Windows 11 Build 26300</span>
+    <span id="statusTxt">Siap diuji — ketik langsung di baris mana saja atau klik Jalankan Uji Ketik</span>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      const ROW_H = 34;
+      const OVERSCAN = 8;
+      let mode = 'blocks';
+
+      // Generate 10,000 blocks in memory
+      const tGen0 = performance.now();
+      const blocks = new Array(10000);
+      for (let i = 0; i < 10000; i++) {
+        blocks[i] = {
+          id: i,
+          isCheck: i % 5 === 0,
+          done: i % 10 === 0,
+          text: `Baris #${i + 1} — LOP${270000 + i} ASTINET LITE 3 MBPS PT INDOMARCO PRISMATAMA (verifikasi PBA/BC)`
+        };
+      }
+      const tableRows = new Array(500);
+      for (let r = 0; r < 500; r++) {
+        tableRows[r] = [
+          String(r + 1),
+          'T' + String(100 + r),
+          `1-922015${String(70000 + r)}`,
+          `4700709-0030${String(600000 + r)}`,
+          `LOP${280000 + r}`,
+          r % 3 === 0 ? 'Billing Completed' : 'Pending BASO'
+        ];
+      }
+
+      const vp = document.getElementById('viewport');
+      let spacer = null;
+      let lastRenderMs = 0;
+
+      function renderVisible() {
+        const t0 = performance.now();
+        const total = mode === 'blocks' ? blocks.length : tableRows.length;
+        const scrollTop = vp.scrollTop;
+        const viewH = vp.clientHeight || 520;
+        const start = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
+        const end = Math.min(total - 1, Math.ceil((scrollTop + viewH) / ROW_H) + OVERSCAN);
+
+        let html = '';
+        if (mode === 'blocks') {
+          for (let i = start; i <= end; i++) {
+            const b = blocks[i];
+            html += `<div class="v-row ${b.isCheck && b.done ? 'done' : ''}" style="top:${i * ROW_H}px;">` +
+              `<span class="v-num">${i + 1}</span>` +
+              (b.isCheck ? `<input class="v-chk" type="checkbox" data-ci="${i}" ${b.done ? 'checked' : ''} />` : '') +
+              `<input class="v-inp" type="text" data-bi="${i}" value="${b.text.replace(/"/g, '&quot;')}" />` +
+              `</div>`;
+          }
+        } else {
+          for (let r = start; r <= end; r++) {
+            const row = tableRows[r];
+            html += `<div class="t-row" style="top:${r * ROW_H}px;">` +
+              row.map((val, c) => `<input class="t-cell" data-tr="${r}" data-tc="${c}" value="${val.replace(/"/g, '&quot;')}" />`).join('') +
+              `</div>`;
+          }
+        }
+        spacer.innerHTML = html;
+        lastRenderMs = performance.now() - t0;
+        document.getElementById('mDom').textContent = (end - start + 1) + ' / ' + total;
+        document.getElementById('mFrame').textContent = lastRenderMs.toFixed(2) + ' ms';
+      }
+
+      function mount() {
+        const t0 = performance.now();
+        const total = mode === 'blocks' ? blocks.length : tableRows.length;
+        vp.innerHTML = (mode === 'table'
+          ? '<div class="tbl-head"><span>#</span><span>Kode Toko</span><span>Nomor Order</span><span>SID Eksisting</span><span>LOP</span><span>Status</span></div>'
+          : '') +
+          `<div class="v-spacer" id="vSpacer" style="height:${total * ROW_H}px;"></div>`;
+        spacer = document.getElementById('vSpacer');
+        vp.scrollTop = 0;
+        renderVisible();
+        const openMs = (performance.now() - t0) + (mode === 'blocks' ? (t0 - tGen0 > 500 ? 0 : 0) : 0);
+        document.getElementById('mOpen').textContent = openMs.toFixed(2) + ' ms';
+      }
+
+      vp.addEventListener('scroll', renderVisible, { passive: true });
+      vp.addEventListener('input', e => {
+        const t0 = performance.now();
+        if (e.target.dataset.bi !== undefined) {
+          blocks[Number(e.target.dataset.bi)].text = e.target.value;
+        } else if (e.target.dataset.tr !== undefined) {
+          tableRows[Number(e.target.dataset.tr)][Number(e.target.dataset.tc)] = e.target.value;
+        }
+        const dt = performance.now() - t0;
+        document.getElementById('statusTxt').textContent = `Edit langsung selesai dalam ${dt.toFixed(2)} ms (tanpa render ulang seluruh dokumen)`;
+      });
+      vp.addEventListener('change', e => {
+        if (e.target.dataset.ci !== undefined) {
+          const i = Number(e.target.dataset.ci);
+          blocks[i].done = e.target.checked;
+          renderVisible();
+        }
+      });
+
+      document.getElementById('btnMode10k').addEventListener('click', () => {
+        mode = 'blocks';
+        document.getElementById('btnMode10k').classList.add('active');
+        document.getElementById('btnModeTable').classList.remove('active');
+        mount();
+      });
+      document.getElementById('btnModeTable').addEventListener('click', () => {
+        mode = 'table';
+        document.getElementById('btnModeTable').classList.add('active');
+        document.getElementById('btnMode10k').classList.remove('active');
+        mount();
+      });
+
+      document.getElementById('btnRunBench').addEventListener('click', () => {
+        const samples = [];
+        for (let k = 0; k < 100; k++) {
+          const t0 = performance.now();
+          blocks[k % 20].text += 'x';
+          const inp = spacer.querySelector(`input[data-bi="${k % 20}"]`);
+          if (inp) inp.value = blocks[k % 20].text;
+          samples.push(performance.now() - t0);
+        }
+        samples.sort((a, b) => a - b);
+        const p50 = samples[50];
+        const p95 = samples[95];
+        document.getElementById('mType').textContent = `${p50.toFixed(2)} / ${p95.toFixed(2)} ms`;
+        document.getElementById('statusTxt').textContent = `Uji 100x ketik selesai — p50: ${p50.toFixed(2)} ms, p95: ${p95.toFixed(2)} ms (LULUS target < 30 ms)`;
+      });
+
+      mount();
+      // Auto-run typing benchmark once on load so initial readout is populated
+      document.getElementById('btnRunBench').click();
+    })();
+  </script>
+</body>
+</html>

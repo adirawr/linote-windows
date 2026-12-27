@@ -1,0 +1,14 @@
+# Rust / Tauri
+target/
+**/target/
+Cargo.lock
+
+# SQLite & Local Bench Outputs
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# OS
+Thumbs.db
+.DS_Store
