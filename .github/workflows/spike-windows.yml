@@ -15,6 +15,12 @@ jobs:
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Generate icon.ico from icon.png
+        working-directory: spike/tauri-spike
+        shell: pwsh
+        run: |
+          python -c "import pathlib, struct; p = pathlib.Path('icons/icon.png').read_bytes(); pathlib.Path('icons/icon.ico').write_bytes(struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', 0, 0, 0, 0, 1, 32, len(p), 22) + p)"
+
       - name: Build Tauri v2 Windows Spike (.exe)
         working-directory: spike/tauri-spike
         run: cargo build --release
