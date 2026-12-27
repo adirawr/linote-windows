@@ -1,8 +1,6 @@
 name: Spike Windows Build (Tauri v2)
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
