@@ -1,3 +1,4 @@
+pub mod attachments;
 pub mod backup;
 pub mod db;
 pub mod models;
@@ -358,6 +359,126 @@ mod tests {
         let hits = storage::search_pages_fts(&database, "LOP270042", 10).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].title, "Catatan Operasional #42");
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_attachment_save_dedup_and_read() {
+        let path = temp_db_path("attachments");
+        let att_dir = path.parent().unwrap().join("attachments");
+        let database = Database::open(&path).expect("open db");
+        storage::seed_starter_data_if_empty(&database).unwrap();
+        let page_id = storage::get_workspace_tree(&database).unwrap().pages[0]
+            .id
+            .clone();
+
+        // 1x1 transparent PNG in base64
+        let png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+        let meta1 = attachments::save_attachment(
+            &database,
+            &att_dir,
+            models::SaveAttachmentInput {
+                page_id: page_id.clone(),
+                file_name: "screenshot uji.png".to_string(),
+                mime_type: "image/png".to_string(),
+                data_base64: png_b64.to_string(),
+            },
+        )
+        .unwrap();
+        assert!(meta1.byte_size > 0);
+        assert!(att_dir.join(&meta1.rel_path).exists());
+
+        // Saving identical bytes on the same page deduplicates
+        let meta2 = attachments::save_attachment(
+            &database,
+            &att_dir,
+            models::SaveAttachmentInput {
+                page_id: page_id.clone(),
+                file_name: "copy.png".to_string(),
+                mime_type: "image/png".to_string(),
+                data_base64: png_b64.to_string(),
+            },
+        )
+        .unwrap();
+        assert_eq!(meta1.id, meta2.id);
+
+        let data = attachments::read_attachment_data_url(&database, &att_dir, &meta1.id).unwrap();
+        assert!(data.data_url.starts_with("data:image/png;base64,"));
+        assert_eq!(
+            attachments::list_page_attachments(&database, &page_id)
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_rich_blocks_table_links_and_tags_roundtrip() {
+        let path = temp_db_path("rich_m2");
+        let database = Database::open(&path).expect("open db");
+        storage::seed_starter_data_if_empty(&database).unwrap();
+        let page_id = storage::get_workspace_tree(&database).unwrap().pages[0]
+            .id
+            .clone();
+
+        let rich_blocks = vec![
+            BlockInput {
+                id: None,
+                block_type: "h1".to_string(),
+                content_json: "{"html":"<b>Rencana Migrasi</b>","align":"left"}".to_string(),
+                plain_text: "Rencana Migrasi".to_string(),
+                checked: Some(false),
+                tags: Some(vec!["important".to_string()]),
+                unknown_fields_json: None,
+            },
+            BlockInput {
+                id: None,
+                block_type: "table".to_string(),
+                content_json: "{"colWidths":[180,220],"rows":[["Order","Status"],["LOP270999","Selesai"]]}".to_string(),
+                plain_text: "Order Status LOP270999 Selesai".to_string(),
+                checked: Some(false),
+                tags: Some(vec![]),
+                unknown_fields_json: None,
+            },
+            BlockInput {
+                id: None,
+                block_type: "paragraph".to_string(),
+                content_json: "{"html":"Lihat <span data-note-link=\"n_android_1\">Catatan HP</span>"}".to_string(),
+                plain_text: "Lihat Catatan HP".to_string(),
+                checked: Some(false),
+                tags: Some(vec!["question".to_string()]),
+                unknown_fields_json: None,
+            },
+        ];
+
+        let saved = storage::save_page(
+            &database,
+            SavePageInput {
+                page_id: page_id.clone(),
+                title: "Halaman Editor Kaya M2".to_string(),
+                title_manual: Some(true),
+                tags: Some(vec!["migrasi".to_string()]),
+                pinned: Some(false),
+                locked: Some(false),
+                blocks: rich_blocks,
+                create_version: Some(true),
+                version_reason: Some("m2_test".to_string()),
+            },
+        )
+        .unwrap();
+
+        assert_eq!(saved.blocks.len(), 3);
+        assert_eq!(saved.blocks[1].block_type, "table");
+        assert!(saved.blocks[2].content_json.contains("data-note-link"));
+
+        // Table cell text and block-level OneNote tags must be searchable in FTS5
+        let hit_table = storage::search_pages_fts(&database, "LOP270999", 10).unwrap();
+        assert_eq!(hit_table.len(), 1);
+        let hit_tag = storage::search_pages_fts(&database, "important", 10).unwrap();
+        assert_eq!(hit_tag.len(), 1);
 
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }

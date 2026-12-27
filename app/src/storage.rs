@@ -54,13 +54,23 @@ fn update_fts_for_page_tx(tx: &Transaction<'_>, page_id: &str) -> Result<()> {
     }
 
     let mut stmt = tx.prepare(
-        "SELECT plain_text FROM blocks WHERE page_id = ?1 ORDER BY sort_order ASC;",
+        "SELECT plain_text, tags_json FROM blocks WHERE page_id = ?1 ORDER BY sort_order ASC;",
     )?;
-    let texts: Vec<String> = stmt
-        .query_map([page_id], |r| r.get::<_, String>(0))?
+    let pairs: Vec<(String, String)> = stmt
+        .query_map([page_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         .collect::<Result<Vec<_>>>()?;
+    let mut texts = Vec::with_capacity(pairs.len());
+    let mut all_tags = parse_tags_json(&tags_json);
+    for (pt, btags) in pairs {
+        texts.push(pt);
+        for t in parse_tags_json(&btags) {
+            if !all_tags.contains(&t) {
+                all_tags.push(t);
+            }
+        }
+    }
     let body = texts.join("\n");
-    let tags_str = parse_tags_json(&tags_json).join(" ");
+    let tags_str = all_tags.join(" ");
 
     tx.execute(
         "INSERT INTO pages_fts (page_id, title, body, tags) VALUES (?1, ?2, ?3, ?4);",
@@ -453,18 +463,19 @@ pub fn list_versions(db: &Database, page_id: &str) -> Result<Vec<VersionSnapshot
         "SELECT id, page_id, title, blocks_json, content_hash, reason, created_at
          FROM version_history WHERE page_id = ?1 ORDER BY created_at DESC;",
     )?;
-    let rows = stmt.query_map([page_id], |r| {
-        Ok(VersionSnapshot {
-            id: r.get(0)?,
-            page_id: r.get(1)?,
-            title: r.get(2)?,
-            blocks_json: r.get(3)?,
-            content_hash: r.get(4)?,
-            reason: r.get(5)?,
-            created_at: r.get(6)?,
-        })
-    })?
-    .collect::<Result<Vec<_>>>()?;
+    let rows = stmt
+        .query_map([page_id], |r| {
+            Ok(VersionSnapshot {
+                id: r.get(0)?,
+                page_id: r.get(1)?,
+                title: r.get(2)?,
+                blocks_json: r.get(3)?,
+                content_hash: r.get(4)?,
+                reason: r.get(5)?,
+                created_at: r.get(6)?,
+            })
+        })?
+        .collect::<Result<Vec<_>>>()?;
     Ok(rows)
 }
 
@@ -569,17 +580,18 @@ pub fn search_pages_fts(db: &Database, query: &str, limit: i64) -> Result<Vec<Se
          LIMIT ?2;",
     )?;
 
-    let rows = stmt.query_map(params![match_expr, limit], |r| {
-        Ok(SearchHit {
-            page_id: r.get(0)?,
-            section_id: r.get(1)?,
-            notebook_id: r.get(2)?,
-            title: r.get(3)?,
-            snippet: r.get::<_, Option<String>>(4)?.unwrap_or_default(),
-            updated_at: r.get(5)?,
-        })
-    })?
-    .collect::<Result<Vec<_>>>()?;
+    let rows = stmt
+        .query_map(params![match_expr, limit], |r| {
+            Ok(SearchHit {
+                page_id: r.get(0)?,
+                section_id: r.get(1)?,
+                notebook_id: r.get(2)?,
+                title: r.get(3)?,
+                snippet: r.get::<_, Option<String>>(4)?.unwrap_or_default(),
+                updated_at: r.get(5)?,
+            })
+        })?
+        .collect::<Result<Vec<_>>>()?;
     Ok(rows)
 }
 

@@ -1,8 +1,8 @@
 [package]
 name = "linote-windows"
-version = "0.1.0-m1"
+version = "0.2.0-m2"
 edition = "2021"
-description = "Linote Windows — Milestone 1: SQLite WAL/FTS5 Storage, Autosave, Crash Recovery & Versioning"
+description = "Linote Windows — Milestone 2: Rich Block Editor, Checklists, Editable Tables, Local Attachments & SQLite WAL/FTS5"
 
 [lib]
 name = "linote_windows"
@@ -22,3 +22,4 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4"] }
 sha2 = "0.10"
+base64 = "0.22"

@@ -210,3 +210,31 @@ pub struct WorkspaceTree {
     pub trashed_pages: Vec<PageMeta>,
     pub stats: DbStats,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AttachmentMeta {
+    pub id: String,
+    pub page_id: String,
+    pub file_name: String,
+    pub mime_type: String,
+    pub byte_size: i64,
+    pub sha256: String,
+    pub rel_path: String,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SaveAttachmentInput {
+    pub page_id: String,
+    pub file_name: String,
+    pub mime_type: String,
+    pub data_base64: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AttachmentDataResult {
+    pub id: String,
+    pub file_name: String,
+    pub mime_type: String,
+    pub data_url: String,
+}

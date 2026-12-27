@@ -1,11 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use linote_windows::attachments;
 use linote_windows::backup;
 use linote_windows::db::Database;
 use linote_windows::models::{
-    BackupResult, BlockInput, CreateNotebookInput, CreatePageInput, CreateSectionInput, DbStats,
-    Notebook, PageFull, RecoveryCheckResult, SavePageInput, SearchHit, Section, VersionSnapshot,
-    WorkspaceTree,
+    AttachmentDataResult, AttachmentMeta, BackupResult, BlockInput, CreateNotebookInput,
+    CreatePageInput, CreateSectionInput, DbStats, Notebook, PageFull, RecoveryCheckResult,
+    SaveAttachmentInput, SavePageInput, SearchHit, Section, VersionSnapshot, WorkspaceTree,
 };
 use linote_windows::{recovery, storage};
 use serde::Deserialize;
@@ -16,12 +17,18 @@ use tauri::{Manager, State};
 struct AppState {
     db: Mutex<Database>,
     backup_dir: PathBuf,
+    attachments_dir: PathBuf,
     startup_recovery: Mutex<Option<RecoveryCheckResult>>,
 }
 
 #[derive(Debug, Deserialize)]
 struct PageIdPayload {
     page_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct AttachmentIdPayload {
+    attachment_id: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -192,6 +199,34 @@ fn get_db_stats(state: State<'_, AppState>) -> Result<DbStats, String> {
     storage::get_db_stats(&db).map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn save_attachment(
+    state: State<'_, AppState>,
+    payload: SaveAttachmentInput,
+) -> Result<AttachmentMeta, String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    attachments::save_attachment(&db, &state.attachments_dir, payload).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn read_attachment_data_url(
+    state: State<'_, AppState>,
+    payload: AttachmentIdPayload,
+) -> Result<AttachmentDataResult, String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    attachments::read_attachment_data_url(&db, &state.attachments_dir, &payload.attachment_id)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn list_page_attachments(
+    state: State<'_, AppState>,
+    payload: PageIdPayload,
+) -> Result<Vec<AttachmentMeta>, String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    attachments::list_page_attachments(&db, &payload.page_id).map_err(|e| e.to_string())
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .setup(|app| {
@@ -202,17 +237,18 @@ fn main() {
             let _ = std::fs::create_dir_all(&data_dir);
             let db_path = data_dir.join("linote.db");
             let backup_dir = data_dir.join("backups");
+            let attachments_dir = data_dir.join("attachments");
 
             let database = Database::open(&db_path)?;
             storage::seed_starter_data_if_empty(&database)?;
 
-            // Check crash recovery BEFORE marking current session active
             let recovery_check = recovery::check_crash_recovery(&database)?;
             recovery::mark_session_active(&database)?;
 
             app.manage(AppState {
                 db: Mutex::new(database),
                 backup_dir,
+                attachments_dir,
                 startup_recovery: Mutex::new(Some(recovery_check)),
             });
             Ok(())
@@ -235,7 +271,10 @@ fn main() {
             delete_page_permanently,
             search_pages,
             create_verified_backup,
-            get_db_stats
+            get_db_stats,
+            save_attachment,
+            read_attachment_data_url,
+            list_page_attachments
         ])
         .build(tauri::generate_context!())
         .expect("gagal membangun linote-windows");
