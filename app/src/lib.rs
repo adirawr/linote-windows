@@ -428,7 +428,7 @@ mod tests {
             BlockInput {
                 id: None,
                 block_type: "h1".to_string(),
-                content_json: "{"html":"<b>Rencana Migrasi</b>","align":"left"}".to_string(),
+                content_json: r#"{"html":"<b>Rencana Migrasi</b>","align":"left"}"#.to_string(),
                 plain_text: "Rencana Migrasi".to_string(),
                 checked: Some(false),
                 tags: Some(vec!["important".to_string()]),
@@ -437,7 +437,7 @@ mod tests {
             BlockInput {
                 id: None,
                 block_type: "table".to_string(),
-                content_json: "{"colWidths":[180,220],"rows":[["Order","Status"],["LOP270999","Selesai"]]}".to_string(),
+                content_json: r#"{"colWidths":[180,220],"rows":[["Order","Status"],["LOP270999","Selesai"]]}"#.to_string(),
                 plain_text: "Order Status LOP270999 Selesai".to_string(),
                 checked: Some(false),
                 tags: Some(vec![]),
@@ -446,7 +446,7 @@ mod tests {
             BlockInput {
                 id: None,
                 block_type: "paragraph".to_string(),
-                content_json: "{"html":"Lihat <span data-note-link=\"n_android_1\">Catatan HP</span>"}".to_string(),
+                content_json: r#"{"html":"Lihat <span data-note-link=\"n_android_1\">Catatan HP</span>"}#".to_string(),
                 plain_text: "Lihat Catatan HP".to_string(),
                 checked: Some(false),
                 tags: Some(vec!["question".to_string()]),
