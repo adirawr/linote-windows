@@ -77,3 +77,31 @@ pub fn create_verified_backup<P: AsRef<Path>>(
         created_at: ts,
     })
 }
+
+/// Nama file backup yang tersedia, terbaru lebih dulu.
+pub fn list_backups(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.starts_with("linote-backup-") && n.ends_with(".db"))
+        .collect();
+    names.sort();
+    names.reverse();
+    names
+}
+
+/// Memulihkan database dari backup. Isi saat ini dibackup dulu tanpa memangkas backup lama.
+pub fn restore_backup(db: &mut Database, dir: &Path, name: &str) -> Result<()> {
+    if !list_backups(dir).iter().any(|n| n == name) {
+        return Err(rusqlite::Error::InvalidParameterName("Backup tidak ditemukan".into()));
+    }
+    let src = Connection::open(dir.join(name))?;
+    let check: String = src.query_row("PRAGMA integrity_check;", [], |r| r.get(0))?;
+    if check.to_lowercase() != "ok" {
+        return Err(rusqlite::Error::InvalidParameterName(format!("Backup rusak: {check}")));
+    }
+    create_verified_backup(db, dir, 0)?;
+    Backup::new(&src, &mut db.conn)?.run_to_completion(100, Duration::from_millis(5), None)?;
+    crate::db::run_migrations(&db.conn)
+}

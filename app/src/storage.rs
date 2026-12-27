@@ -145,10 +145,10 @@ fn snapshot_current_page_tx(
     // Keep at most MAX_VERSIONS_PER_PAGE snapshots per page
     tx.execute(
         "DELETE FROM version_history
-         WHERE page_id = ?1 AND id NOT IN (
-             SELECT id FROM version_history WHERE page_id = ?1 ORDER BY created_at DESC LIMIT ?2
+         WHERE page_id = ?1 AND (reason LIKE 'auto%') = ?3 AND id NOT IN (
+             SELECT id FROM version_history WHERE page_id = ?1 AND (reason LIKE 'auto%') = ?3 ORDER BY created_at DESC LIMIT ?2
          );",
-        params![page_id, MAX_VERSIONS_PER_PAGE],
+        params![page_id, MAX_VERSIONS_PER_PAGE, reason.starts_with("auto")],
     )?;
 
     Ok(Some(snap))
@@ -283,10 +283,30 @@ pub fn create_page(db: &Database, input: CreatePageInput) -> Result<PageFull> {
 }
 
 pub fn save_page(db: &Database, input: SavePageInput) -> Result<PageFull> {
+    let page_id = input.page_id.clone();
+    save_page_meta(db, input)?;
+    get_page_full(db, &page_id)
+}
+
+pub fn save_page_meta(db: &Database, input: SavePageInput) -> Result<PageMeta> {
     let now = now_ms();
     let content_hash = compute_page_hash(&input.title, &input.blocks);
 
     let tx = db.conn.unchecked_transaction()?;
+
+    // Versi otomatis: tiap 5 menit, atau sebelum isi berkurang banyak
+    if !input.create_version.unwrap_or(false) {
+        let (last, old_len): (i64, i64) = tx.query_row(
+            "SELECT COALESCE((SELECT MAX(created_at) FROM version_history WHERE page_id = ?1), 0),
+                    COALESCE((SELECT SUM(LENGTH(plain_text)) FROM blocks WHERE page_id = ?1), 0);",
+            [&input.page_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        let new_len: i64 = input.blocks.iter().map(|b| b.plain_text.chars().count() as i64).sum();
+        if old_len > 0 && (now - last > 300_000 || old_len - new_len > 200) {
+            snapshot_current_page_tx(&tx, &input.page_id, "auto")?;
+        }
+    }
 
     // Snapshot previous state when explicitly requested (e.g., manual save / crash recovery / significant edit)
     if input.create_version.unwrap_or(false) {
@@ -349,27 +369,51 @@ pub fn save_page(db: &Database, input: SavePageInput) -> Result<PageFull> {
         ],
     )?;
 
-    tx.execute("DELETE FROM blocks WHERE page_id = ?1;", [&input.page_id])?;
-
-    for (idx, b) in input.blocks.iter().enumerate() {
-        let bid = b.id.clone().unwrap_or_else(new_uuid);
-        let tags_json = serialize_tags(b.tags.as_deref().unwrap_or(&[]));
-        tx.execute(
+    // Hanya blok yang berubah yang ditulis
+    let mut old: std::collections::HashMap<String, (String, String, String, i64, String, i64)> = tx
+        .prepare("SELECT id, block_type, content_json, plain_text, checked, tags_json, sort_order FROM blocks WHERE page_id = ?1;")?
+        .query_map([&input.page_id], |r| {
+            Ok((r.get(0)?, (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)))
+        })?
+        .collect::<Result<_>>()?;
+    let mut seen = std::collections::HashSet::new();
+    {
+        let mut insert = tx.prepare(
             "INSERT INTO blocks (id, page_id, block_type, content_json, plain_text, checked, tags_json, sort_order, created_at, updated_at, unknown_fields_json)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10);",
-            params![
-                &bid,
-                &input.page_id,
-                &b.block_type,
-                &b.content_json,
-                &b.plain_text,
-                if b.checked.unwrap_or(false) { 1 } else { 0 },
-                &tags_json,
-                idx as i64,
-                now,
-                &b.unknown_fields_json
-            ],
         )?;
+        let mut update = tx.prepare(
+            "UPDATE blocks SET block_type = ?3, content_json = ?4, plain_text = ?5, checked = ?6, tags_json = ?7,
+                    sort_order = ?8, updated_at = ?9, unknown_fields_json = COALESCE(?10, unknown_fields_json)
+             WHERE id = ?1 AND page_id = ?2;",
+        )?;
+        for (idx, b) in input.blocks.iter().enumerate() {
+            let mut bid = b.id.clone().unwrap_or_else(new_uuid);
+            if !seen.insert(bid.clone()) {
+                bid = new_uuid();
+            }
+            let tags_json = serialize_tags(b.tags.as_deref().unwrap_or(&[]));
+            let checked = i64::from(b.checked.unwrap_or(false));
+            let row = params![&bid, &input.page_id, &b.block_type, &b.content_json, &b.plain_text,
+                checked, &tags_json, idx as i64, now, &b.unknown_fields_json];
+            match old.remove(&bid) {
+                Some(o) => {
+                    let same = o.0 == b.block_type && o.1 == b.content_json && o.2 == b.plain_text
+                        && o.3 == checked && o.4 == tags_json && o.5 == idx as i64
+                        && b.unknown_fields_json.is_none();
+                    if !same {
+                        update.execute(row)?;
+                    }
+                }
+                None => {
+                    insert.execute(row)?;
+                }
+            }
+        }
+        let mut delete = tx.prepare("DELETE FROM blocks WHERE id = ?1;")?;
+        for id in old.keys() {
+            delete.execute([id])?;
+        }
     }
 
     // Clear dirty recovery draft once atomically saved
@@ -381,7 +425,7 @@ pub fn save_page(db: &Database, input: SavePageInput) -> Result<PageFull> {
     update_fts_for_page_tx(&tx, &input.page_id)?;
     tx.commit()?;
 
-    get_page_full(db, &input.page_id)
+    get_page_meta(db, &input.page_id)
 }
 
 pub fn get_page_meta(db: &Database, page_id: &str) -> Result<PageMeta> {
@@ -497,7 +541,8 @@ pub fn restore_version(db: &Database, page_id: &str, version_id: &str) -> Result
         },
     )?;
 
-    let blocks: Vec<BlockInput> = serde_json::from_str(&snap.blocks_json).unwrap_or_default();
+    let blocks: Vec<BlockInput> = serde_json::from_str(&snap.blocks_json)
+        .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
 
     save_page(
         db,
@@ -533,7 +578,87 @@ pub fn restore_trashed_page(db: &Database, page_id: &str) -> Result<()> {
         "UPDATE pages SET trashed = 0, trashed_at = NULL, updated_at = ?2 WHERE id = ?1;",
         params![page_id, now],
     )?;
+    tx.execute(
+        "UPDATE sections SET deleted_at = NULL WHERE id = (SELECT section_id FROM pages WHERE id = ?1);",
+        [page_id],
+    )?;
+    tx.execute(
+        "UPDATE notebooks SET deleted_at = NULL WHERE id = (SELECT s.notebook_id FROM sections s JOIN pages p ON p.section_id = s.id WHERE p.id = ?1);",
+        [page_id],
+    )?;
     update_fts_for_page_tx(&tx, page_id)?;
+    tx.commit()
+}
+
+/// Ubah nama, hapus (lewat Trash), pindah, dan urutkan notebook, section, atau halaman.
+pub fn manage_item(db: &Database, kind: &str, id: &str, action: &str, value: &str) -> Result<()> {
+    let invalid = || rusqlite::Error::InvalidParameterName(format!("{kind}/{action} tidak valid"));
+    let (table, scope) = match kind {
+        "notebook" => ("notebooks", "deleted_at IS NULL AND ?1 IS NOT NULL"),
+        "section" => ("sections", "deleted_at IS NULL AND notebook_id = (SELECT notebook_id FROM sections WHERE id = ?1)"),
+        "page" => ("pages", "trashed = 0 AND (section_id, pinned) = (SELECT section_id, pinned FROM pages WHERE id = ?1)"),
+        _ => return Err(invalid()),
+    };
+    let now = now_ms();
+    let tx = db.conn.unchecked_transaction()?;
+    match action {
+        "rename" if !value.trim().is_empty() => {
+            let col = if kind == "page" { "title_manual = 1, title" } else { "name" };
+            tx.execute(&format!("UPDATE {table} SET {col} = ?2, updated_at = ?3 WHERE id = ?1;"), params![id, value.trim(), now])?;
+            if kind == "page" {
+                update_fts_for_page_tx(&tx, id)?;
+            }
+        }
+        "delete" => {
+            let filter = match kind {
+                "notebook" => "section_id IN (SELECT id FROM sections WHERE notebook_id = ?1)",
+                "section" => "section_id = ?1",
+                _ => "id = ?1",
+            };
+            let ids: Vec<String> = tx
+                .prepare(&format!("SELECT id FROM pages WHERE trashed = 0 AND {filter};"))?
+                .query_map([id], |r| r.get(0))?
+                .collect::<Result<_>>()?;
+            for pid in ids {
+                tx.execute("UPDATE pages SET trashed = 1, trashed_at = ?2, updated_at = ?2 WHERE id = ?1;", params![pid, now])?;
+                update_fts_for_page_tx(&tx, &pid)?;
+            }
+            if kind == "notebook" {
+                tx.execute("UPDATE sections SET deleted_at = ?2 WHERE notebook_id = ?1 AND deleted_at IS NULL;", params![id, now])?;
+            }
+            if kind != "page" {
+                tx.execute(&format!("UPDATE {table} SET deleted_at = ?2 WHERE id = ?1;"), params![id, now])?;
+            }
+        }
+        "move" if kind == "page" => {
+            let n = tx.execute(
+                "UPDATE pages SET section_id = ?2, updated_at = ?3,
+                    sort_order = (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM pages WHERE section_id = ?2)
+                 WHERE id = ?1 AND EXISTS (SELECT 1 FROM sections WHERE id = ?2 AND deleted_at IS NULL);",
+                params![id, value, now],
+            )?;
+            if n == 0 {
+                return Err(invalid());
+            }
+        }
+        "up" | "down" => {
+            // Halaman tampil dari sort_order terbesar, yang lain dari terkecil
+            let dir = if kind == "page" { "DESC" } else { "ASC" };
+            let mut ids: Vec<String> = tx
+                .prepare(&format!("SELECT id FROM {table} WHERE {scope} ORDER BY sort_order {dir}, created_at {dir};"))?
+                .query_map([id], |r| r.get(0))?
+                .collect::<Result<_>>()?;
+            let i = ids.iter().position(|x| x == id).ok_or_else(invalid)?;
+            let j = if action == "up" { i.saturating_sub(1) } else { (i + 1).min(ids.len() - 1) };
+            ids.swap(i, j);
+            let len = ids.len();
+            for (pos, x) in ids.iter().enumerate() {
+                let order = if kind == "page" { len - 1 - pos } else { pos };
+                tx.execute(&format!("UPDATE {table} SET sort_order = ?2 WHERE id = ?1;"), params![x, order as i64])?;
+            }
+        }
+        _ => return Err(invalid()),
+    }
     tx.commit()
 }
 
@@ -691,7 +816,7 @@ pub fn get_workspace_tree(db: &Database) -> Result<WorkspaceTree> {
             (SELECT COUNT(*) FROM blocks b WHERE b.page_id = p.id AND b.block_type = 'checklist' AND b.checked = 1)
          FROM pages p
          WHERE p.deleted_at IS NULL
-         ORDER BY p.pinned DESC, p.updated_at DESC;",
+         ORDER BY p.pinned DESC, p.sort_order DESC, p.created_at DESC;",
     )?;
 
     let all_pages = page_stmt

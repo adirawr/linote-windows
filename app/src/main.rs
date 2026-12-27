@@ -45,24 +45,37 @@ struct RecoveryDraftPayload {
 }
 
 #[derive(Debug, Deserialize)]
+struct ManagePayload {
+    kind: String,
+    id: String,
+    action: String,
+    value: String,
+}
+
+#[derive(serde::Serialize)]
+struct SaveResult {
+    meta: linote_windows::models::PageMeta,
+}
+
+#[derive(Debug, Deserialize)]
 struct SearchPayload {
     query: String,
     limit: Option<i64>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_workspace_tree(state: State<'_, AppState>) -> Result<WorkspaceTree, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     storage::get_workspace_tree(&db).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_page(state: State<'_, AppState>, payload: PageIdPayload) -> Result<PageFull, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     storage::get_page_full(&db, &payload.page_id).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn create_notebook(
     state: State<'_, AppState>,
     payload: CreateNotebookInput,
@@ -71,7 +84,7 @@ fn create_notebook(
     storage::create_notebook(&db, payload).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn create_section(
     state: State<'_, AppState>,
     payload: CreateSectionInput,
@@ -80,19 +93,21 @@ fn create_section(
     storage::create_section(&db, payload).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn create_page(state: State<'_, AppState>, payload: CreatePageInput) -> Result<PageFull, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     storage::create_page(&db, payload).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-fn save_page(state: State<'_, AppState>, payload: SavePageInput) -> Result<PageFull, String> {
+#[tauri::command(async)]
+fn save_page(state: State<'_, AppState>, payload: SavePageInput) -> Result<SaveResult, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
-    storage::save_page(&db, payload).map_err(|e| e.to_string())
+    storage::save_page_meta(&db, payload)
+        .map(|meta| SaveResult { meta })
+        .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn save_recovery_draft(
     state: State<'_, AppState>,
     payload: RecoveryDraftPayload,
@@ -102,7 +117,7 @@ fn save_recovery_draft(
         .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_startup_recovery(state: State<'_, AppState>) -> Result<RecoveryCheckResult, String> {
     let guard = state.startup_recovery.lock().map_err(|e| e.to_string())?;
     if let Some(ref res) = *guard {
@@ -112,7 +127,7 @@ fn get_startup_recovery(state: State<'_, AppState>) -> Result<RecoveryCheckResul
     recovery::check_crash_recovery(&db).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn restore_recovery_draft(
     state: State<'_, AppState>,
     payload: PageIdPayload,
@@ -125,7 +140,7 @@ fn restore_recovery_draft(
     Ok(ok)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn discard_recovery_draft(
     state: State<'_, AppState>,
     payload: PageIdPayload,
@@ -138,7 +153,7 @@ fn discard_recovery_draft(
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_versions(
     state: State<'_, AppState>,
     payload: PageIdPayload,
@@ -147,7 +162,7 @@ fn list_versions(
     storage::list_versions(&db, &payload.page_id).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn restore_version(
     state: State<'_, AppState>,
     payload: RestoreVersionPayload,
@@ -156,28 +171,69 @@ fn restore_version(
     storage::restore_version(&db, &payload.page_id, &payload.version_id).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn trash_page(state: State<'_, AppState>, payload: PageIdPayload) -> Result<(), String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     storage::trash_page(&db, &payload.page_id).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn restore_trashed_page(state: State<'_, AppState>, payload: PageIdPayload) -> Result<(), String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     storage::restore_trashed_page(&db, &payload.page_id).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn delete_page_permanently(
     state: State<'_, AppState>,
     payload: PageIdPayload,
 ) -> Result<(), String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
-    storage::delete_page_permanently(&db, &payload.page_id).map_err(|e| e.to_string())
+    storage::delete_page_permanently(&db, &payload.page_id).map_err(|e| e.to_string())?;
+    let id = &payload.page_id;
+    if !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        let _ = std::fs::remove_dir_all(state.attachments_dir.join(id));
+    }
+    Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
+fn manage_item(state: State<'_, AppState>, payload: ManagePayload) -> Result<(), String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let p = payload;
+    storage::manage_item(&db, &p.kind, &p.id, &p.action, &p.value).map_err(|e| e.to_string())
+}
+
+/// Simpan teks ke folder Downloads tanpa menimpa file yang sudah ada.
+#[tauri::command(async)]
+fn export_text(app: tauri::AppHandle, name: String, content: String) -> Result<String, String> {
+    use std::io::Write;
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    let clean: String = name
+        .chars()
+        .map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { '_' } else { c })
+        .take(80)
+        .collect();
+    let stem = match clean.trim().trim_end_matches('.') {
+        "" => "catatan",
+        s => s,
+    };
+    for n in 0..1000 {
+        let suffix = if n == 0 { String::new() } else { format!(" ({n})") };
+        let path = dir.join(format!("{stem}{suffix}.txt"));
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut f) => {
+                f.write_all(content.as_bytes()).map_err(|e| e.to_string())?;
+                return Ok(path.to_string_lossy().to_string());
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    Err("Terlalu banyak file dengan nama yang sama".into())
+}
+
+#[tauri::command(async)]
 fn search_pages(
     state: State<'_, AppState>,
     payload: SearchPayload,
@@ -187,19 +243,58 @@ fn search_pages(
         .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn create_verified_backup(state: State<'_, AppState>) -> Result<BackupResult, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
-    backup::create_verified_backup(&db, &state.backup_dir, 10).map_err(|e| e.to_string())
+    let res = backup::create_verified_backup(&db, &state.backup_dir, 10).map_err(|e| e.to_string())?;
+    copy_dir(&state.attachments_dir, &state.backup_dir.join("attachments"))
+        .map_err(|e| format!("Backup lampiran gagal: {e}"))?;
+    Ok(res)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
+fn auto_backup(state: State<'_, AppState>) -> Result<bool, String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    let newest = backup::list_backups(&state.backup_dir).into_iter().next();
+    let age = newest
+        .and_then(|n| std::fs::metadata(state.backup_dir.join(n)).and_then(|m| m.modified()).ok())
+        .and_then(|t| t.elapsed().ok());
+    if age.is_some_and(|a| a.as_secs() < 24 * 3600) {
+        return Ok(false);
+    }
+    backup::create_verified_backup(&db, &state.backup_dir, 10).map_err(|e| e.to_string())?;
+    copy_dir(&state.attachments_dir, &state.backup_dir.join("attachments"))
+        .map_err(|e| format!("Backup lampiran gagal: {e}"))?;
+    Ok(true)
+}
+
+#[tauri::command(async)]
+fn list_backups(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    Ok(backup::list_backups(&state.backup_dir))
+}
+
+#[tauri::command(async)]
+fn restore_backup(state: State<'_, AppState>, name: String) -> Result<(), String> {
+    let mut db = state.db.lock().map_err(|e| e.to_string())?;
+    // Lampiran disalin dulu: kalau gagal, database belum disentuh
+    copy_dir(&state.backup_dir.join("attachments"), &state.attachments_dir)
+        .map_err(|e| format!("Pulihkan lampiran gagal: {e}"))?;
+    backup::restore_backup(&mut db, &state.backup_dir, &name).map_err(|e| e.to_string())?;
+    recovery::mark_session_active(&db).map_err(|e| e.to_string())?;
+    drop(db);
+    if let Ok(mut guard) = state.startup_recovery.lock() {
+        *guard = None;
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
 fn get_db_stats(state: State<'_, AppState>) -> Result<DbStats, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     storage::get_db_stats(&db).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn save_attachment(
     state: State<'_, AppState>,
     payload: SaveAttachmentInput,
@@ -208,7 +303,7 @@ fn save_attachment(
     attachments::save_attachment(&db, &state.attachments_dir, payload).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn read_attachment_data_url(
     state: State<'_, AppState>,
     payload: AttachmentIdPayload,
@@ -218,7 +313,7 @@ fn read_attachment_data_url(
         .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_page_attachments(
     state: State<'_, AppState>,
     payload: PageIdPayload,
@@ -227,8 +322,31 @@ fn list_page_attachments(
     attachments::list_page_attachments(&db, &payload.page_id).map_err(|e| e.to_string())
 }
 
+fn copy_dir(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    if !from.exists() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)? {
+        let e = e?;
+        let dst = to.join(e.file_name());
+        if e.file_type()?.is_dir() {
+            copy_dir(&e.path(), &dst)?;
+        } else {
+            std::fs::copy(e.path(), dst)?;
+        }
+    }
+    Ok(())
+}
+
 fn main() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+        }))
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -269,6 +387,11 @@ fn main() {
             trash_page,
             restore_trashed_page,
             delete_page_permanently,
+            manage_item,
+            export_text,
+            auto_backup,
+            list_backups,
+            restore_backup,
             search_pages,
             create_verified_backup,
             get_db_stats,

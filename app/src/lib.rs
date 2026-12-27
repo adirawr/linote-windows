@@ -33,6 +33,79 @@ mod tests {
     }
 
     #[test]
+    fn test_restore_backup_brings_back_data() {
+        let path = temp_db_path("restore");
+        let mut db = Database::open(&path).unwrap();
+        storage::seed_starter_data_if_empty(&db).unwrap();
+        let dir = path.parent().unwrap().join("backups");
+        let page = storage::get_workspace_tree(&db).unwrap().pages[0].clone();
+        let made = backup::create_verified_backup(&db, &dir, 10).unwrap();
+        storage::manage_item(&db, "page", &page.id, "rename", "Judul baru").unwrap();
+        backup::restore_backup(&mut db, &dir, &made.file_name).unwrap();
+        assert_eq!(storage::get_page_meta(&db, &page.id).unwrap().title, page.title);
+        assert_eq!(backup::list_backups(&dir).len(), 2);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    #[ignore]
+    fn bench_save_10k_blocks() {
+        let path = temp_db_path("bench");
+        let db = Database::open(&path).unwrap();
+        storage::seed_starter_data_if_empty(&db).unwrap();
+        let page = storage::get_workspace_tree(&db).unwrap().pages[0].id.clone();
+        let mut blocks: Vec<BlockInput> = (0..10_000).map(|i| {
+            let mut b = make_block("paragraph", "lima puluh delapan karakter teks contoh untuk satu baris", false);
+            b.id = Some(format!("b{i}"));
+            b
+        }).collect();
+        for label in ["awal", "ubah 1 blok"] {
+            let input = SavePageInput {
+                page_id: page.clone(), title: "t".into(), title_manual: None, tags: None, pinned: None,
+                locked: None, blocks: blocks.clone(), create_version: None, version_reason: None,
+            };
+            let t = std::time::Instant::now();
+            storage::save_page_meta(&db, input).unwrap();
+            println!("{label}: {:?}", t.elapsed());
+            blocks[5000].plain_text.push('x');
+        }
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_delete_section_goes_to_trash_and_restores() {
+        let path = temp_db_path("manage");
+        let db = Database::open(&path).unwrap();
+        storage::seed_starter_data_if_empty(&db).unwrap();
+        let tree = storage::get_workspace_tree(&db).unwrap();
+        let page = tree.pages[0].clone();
+        let sections = tree.sections.len();
+        storage::manage_item(&db, "section", &page.section_id, "up", "").unwrap();
+        storage::manage_item(&db, "page", &page.id, "down", "").unwrap();
+        storage::manage_item(&db, "section", &page.section_id, "delete", "").unwrap();
+        assert_eq!(storage::get_workspace_tree(&db).unwrap().sections.len(), sections - 1);
+        storage::restore_trashed_page(&db, &page.id).unwrap();
+        assert_eq!(storage::get_workspace_tree(&db).unwrap().sections.len(), sections);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_duplicate_block_ids_are_saved() {
+        let path = temp_db_path("dup");
+        let db = Database::open(&path).unwrap();
+        storage::seed_starter_data_if_empty(&db).unwrap();
+        let page = storage::get_workspace_tree(&db).unwrap().pages[0].id.clone();
+        let mut b = make_block("paragraph", "a", false);
+        b.id = Some("sama".to_string());
+        let saved = storage::save_page(&db, SavePageInput {
+            page_id: page, title: "t".into(), title_manual: None, tags: None, pinned: None,
+            locked: None, blocks: vec![b.clone(), b], create_version: None, version_reason: None,
+        }).unwrap();
+        assert_eq!(saved.blocks.len(), 2);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
     fn test_wal_mode_and_migrations_idempotent() {
         let path = temp_db_path("wal");
         let database = Database::open(&path).expect("open db");

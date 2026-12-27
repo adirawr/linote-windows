@@ -115,7 +115,8 @@ pub fn restore_recovery_draft(db: &Database, page_id: &str) -> Result<bool> {
     };
 
     let blocks: Vec<BlockInput> =
-        serde_json::from_str(&draft.blocks_json).unwrap_or_else(|_| Vec::new());
+        serde_json::from_str(&draft.blocks_json)
+        .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
 
     storage::save_page(
         db,

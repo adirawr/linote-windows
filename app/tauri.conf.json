@@ -16,7 +16,9 @@
         "height": 820,
         "minWidth": 880,
         "minHeight": 580,
-        "resizable": true
+        "resizable": true,
+        "zoomHotkeysEnabled": true,
+        "dragDropEnabled": false
       }
     ]
   },
