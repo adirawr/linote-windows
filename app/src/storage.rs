@@ -453,7 +453,7 @@ pub fn list_versions(db: &Database, page_id: &str) -> Result<Vec<VersionSnapshot
         "SELECT id, page_id, title, blocks_json, content_hash, reason, created_at
          FROM version_history WHERE page_id = ?1 ORDER BY created_at DESC;",
     )?;
-    stmt.query_map([page_id], |r| {
+    let rows = stmt.query_map([page_id], |r| {
         Ok(VersionSnapshot {
             id: r.get(0)?,
             page_id: r.get(1)?,
@@ -464,7 +464,8 @@ pub fn list_versions(db: &Database, page_id: &str) -> Result<Vec<VersionSnapshot
             created_at: r.get(6)?,
         })
     })?
-    .collect()
+    .collect::<Result<Vec<_>>>()?;
+    Ok(rows)
 }
 
 pub fn restore_version(db: &Database, page_id: &str, version_id: &str) -> Result<PageFull> {
@@ -568,7 +569,7 @@ pub fn search_pages_fts(db: &Database, query: &str, limit: i64) -> Result<Vec<Se
          LIMIT ?2;",
     )?;
 
-    stmt.query_map(params![match_expr, limit], |r| {
+    let rows = stmt.query_map(params![match_expr, limit], |r| {
         Ok(SearchHit {
             page_id: r.get(0)?,
             section_id: r.get(1)?,
@@ -578,7 +579,8 @@ pub fn search_pages_fts(db: &Database, query: &str, limit: i64) -> Result<Vec<Se
             updated_at: r.get(5)?,
         })
     })?
-    .collect()
+    .collect::<Result<Vec<_>>>()?;
+    Ok(rows)
 }
 
 pub fn get_db_stats(db: &Database) -> Result<DbStats> {
