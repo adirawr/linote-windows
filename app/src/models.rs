@@ -203,6 +203,31 @@ pub struct SavePageInput {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BlockDeltaUpdate {
+    pub id: String,
+    pub block_type: String,
+    pub content_json: String,
+    pub plain_text: String,
+    pub checked: Option<bool>,
+    pub tags: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SavePageDeltaInput {
+    pub page_id: String,
+    pub title: String,
+    pub title_manual: Option<bool>,
+    pub pinned: Option<bool>,
+    pub locked: Option<bool>,
+    pub updated_blocks: Vec<BlockDeltaUpdate>,
+    pub defer_fts: Option<bool>,
+    #[serde(default)]
+    pub create_version: Option<bool>,
+    #[serde(default)]
+    pub version_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkspaceTree {
     pub notebooks: Vec<Notebook>,
     pub sections: Vec<Section>,

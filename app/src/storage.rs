@@ -1,8 +1,8 @@
 use crate::db::{compute_sha256_hex, new_uuid, now_ms, Database};
 use crate::models::{
     Block, BlockInput, CreateNotebookInput, CreatePageInput, CreateSectionInput, DbStats,
-    Notebook, PageFull, PageMeta, SavePageInput, SearchHit, Section, VersionSnapshot,
-    WorkspaceTree,
+    Notebook, PageFull, PageMeta, SavePageDeltaInput, SavePageInput, SearchHit, Section,
+    VersionSnapshot, WorkspaceTree,
 };
 use rusqlite::{params, Result, Transaction};
 
@@ -289,6 +289,10 @@ pub fn save_page(db: &Database, input: SavePageInput) -> Result<PageFull> {
 }
 
 pub fn save_page_meta(db: &Database, input: SavePageInput) -> Result<PageMeta> {
+    save_page_meta_opts(db, input, false)
+}
+
+pub fn save_page_meta_opts(db: &Database, input: SavePageInput, defer_fts: bool) -> Result<PageMeta> {
     let now = now_ms();
     let content_hash = compute_page_hash(&input.title, &input.blocks);
 
@@ -422,10 +426,132 @@ pub fn save_page_meta(db: &Database, input: SavePageInput) -> Result<PageMeta> {
         [&input.page_id],
     )?;
 
-    update_fts_for_page_tx(&tx, &input.page_id)?;
+    if !defer_fts {
+        update_fts_for_page_tx(&tx, &input.page_id)?;
+    }
     tx.commit()?;
 
     get_page_meta(db, &input.page_id)
+}
+
+/// O(changed_blocks) incremental save for large pages when only existing blocks were edited.
+/// Avoids serializing and diffing tens of thousands of unchanged blocks on every keystroke pause.
+pub fn save_page_delta(db: &Database, input: SavePageDeltaInput) -> Result<PageMeta> {
+    let now = now_ms();
+    let tx = db.conn.unchecked_transaction()?;
+
+    // Explicit snapshot (e.g. auto_open on first edit) OR periodic 5-minute auto-version check
+    if input.create_version.unwrap_or(false) {
+        let reason = input.version_reason.as_deref().unwrap_or("auto_open");
+        let _ = snapshot_current_page_tx(&tx, &input.page_id, reason)?;
+    } else {
+        let last_ver: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(created_at), 0) FROM version_history WHERE page_id = ?1;",
+            [&input.page_id],
+            |r| r.get(0),
+        )?;
+        if now - last_ver > 300_000 {
+            let has_content: i64 = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM blocks WHERE page_id = ?1 AND LENGTH(plain_text) > 0);",
+                [&input.page_id],
+                |r| r.get(0),
+            )?;
+            if has_content != 0 {
+                snapshot_current_page_tx(&tx, &input.page_id, "auto")?;
+            }
+        }
+    }
+
+    let (old_pinned, old_pinned_at, old_locked, old_title_manual, old_rev): (
+        i64,
+        Option<i64>,
+        i64,
+        i64,
+        i64,
+    ) = tx.query_row(
+        "SELECT pinned, pinned_at, locked, title_manual, revision FROM pages WHERE id = ?1;",
+        [&input.page_id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+    )?;
+
+    let new_pinned = input.pinned.map(|b| if b { 1 } else { 0 }).unwrap_or(old_pinned);
+    let new_pinned_at = if new_pinned == 1 && old_pinned == 0 {
+        Some(now)
+    } else if new_pinned == 0 {
+        None
+    } else {
+        old_pinned_at
+    };
+    let new_locked = input.locked.map(|b| if b { 1 } else { 0 }).unwrap_or(old_locked);
+    let new_title_manual = input
+        .title_manual
+        .map(|b| if b { 1 } else { 0 })
+        .unwrap_or(old_title_manual);
+
+    {
+        let mut update = tx.prepare(
+            "UPDATE blocks
+             SET block_type = ?3, content_json = ?4, plain_text = ?5, checked = ?6, tags_json = ?7, updated_at = ?8
+             WHERE id = ?1 AND page_id = ?2;",
+        )?;
+        for b in &input.updated_blocks {
+            let tags_json = serialize_tags(b.tags.as_deref().unwrap_or(&[]));
+            let checked = i64::from(b.checked.unwrap_or(false));
+            let changed = update.execute(params![
+                &b.id,
+                &input.page_id,
+                &b.block_type,
+                &b.content_json,
+                &b.plain_text,
+                checked,
+                &tags_json,
+                now
+            ])?;
+            if changed == 0 {
+                // Block does not exist yet in DB; caller should fall back to full save_page
+                return Err(rusqlite::Error::QueryReturnedNoRows);
+            }
+        }
+    }
+
+    let delta_hash = compute_sha256_hex(&format!("delta:{}:{}:{}", input.page_id, old_rev + 1, now));
+    tx.execute(
+        "UPDATE pages
+         SET title = ?2, title_manual = ?3, pinned = ?4, pinned_at = ?5,
+             locked = ?6, revision = ?7, content_hash = ?8, device_id = ?9, updated_at = ?10
+         WHERE id = ?1;",
+        params![
+            &input.page_id,
+            &input.title,
+            new_title_manual,
+            new_pinned,
+            new_pinned_at,
+            new_locked,
+            old_rev + 1,
+            &delta_hash,
+            &db.device_id,
+            now
+        ],
+    )?;
+
+    tx.execute(
+        "DELETE FROM recovery_journal WHERE page_id = ?1;",
+        [&input.page_id],
+    )?;
+
+    if !input.defer_fts.unwrap_or(false) {
+        update_fts_for_page_tx(&tx, &input.page_id)?;
+    }
+    tx.commit()?;
+
+    get_page_meta(db, &input.page_id)
+}
+
+/// Refreshes the FTS5 index for a single page (used after deferred large-page saves).
+pub fn reindex_page_fts(db: &Database, page_id: &str) -> Result<()> {
+    let tx = db.conn.unchecked_transaction()?;
+    update_fts_for_page_tx(&tx, page_id)?;
+    tx.commit()
 }
 
 pub fn get_page_meta(db: &Database, page_id: &str) -> Result<PageMeta> {

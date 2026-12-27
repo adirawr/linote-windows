@@ -555,4 +555,79 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
+
+    #[test]
+    fn test_save_page_delta_and_deferred_fts() {
+        let path = temp_db_path("delta_save");
+        let database = Database::open(&path).expect("open db");
+        storage::seed_starter_data_if_empty(&database).unwrap();
+        let page_id = storage::get_workspace_tree(&database).unwrap().pages[0]
+            .id
+            .clone();
+        let full = storage::get_page_full(&database, &page_id).unwrap();
+        let first_id = full.blocks[0].id.clone();
+
+        // Update only block 0 with deferred FTS
+        let meta = storage::save_page_delta(
+            &database,
+            crate::models::SavePageDeltaInput {
+                page_id: page_id.clone(),
+                title: "Judul Delta".to_string(),
+                title_manual: Some(true),
+                pinned: None,
+                locked: None,
+                updated_blocks: vec![crate::models::BlockDeltaUpdate {
+                    id: first_id.clone(),
+                    block_type: "paragraph".to_string(),
+                    content_json: r#"{"html":"KataUnikDelta987"}"#.to_string(),
+                    plain_text: "KataUnikDelta987".to_string(),
+                    checked: Some(false),
+                    tags: Some(vec![]),
+                }],
+                defer_fts: Some(true),
+                create_version: Some(true),
+                version_reason: Some("auto_open".to_string()),
+            },
+        )
+        .unwrap();
+        assert_eq!(meta.title, "Judul Delta");
+
+        // Block 0 updated, other blocks untouched
+        let after = storage::get_page_full(&database, &page_id).unwrap();
+        assert_eq!(after.blocks.len(), full.blocks.len());
+        assert_eq!(after.blocks[0].plain_text, "KataUnikDelta987");
+        assert_eq!(after.blocks[1].plain_text, full.blocks[1].plain_text);
+
+        // Before reindex, deferred FTS does not yet have the new token; after reindex, it does
+        storage::reindex_page_fts(&database, &page_id).unwrap();
+        let hits = storage::search_pages_fts(&database, "KataUnikDelta987", 10).unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].page_id, page_id);
+
+        // Unknown block ID must return an error so caller falls back to full save_page
+        let err = storage::save_page_delta(
+            &database,
+            crate::models::SavePageDeltaInput {
+                page_id: page_id.clone(),
+                title: "Judul Delta".to_string(),
+                title_manual: Some(true),
+                pinned: None,
+                locked: None,
+                updated_blocks: vec![crate::models::BlockDeltaUpdate {
+                    id: "non-existent-block-id".to_string(),
+                    block_type: "paragraph".to_string(),
+                    content_json: "{}".to_string(),
+                    plain_text: "x".to_string(),
+                    checked: Some(false),
+                    tags: Some(vec![]),
+                }],
+                defer_fts: Some(true),
+                create_version: None,
+                version_reason: None,
+            },
+        );
+        assert!(err.is_err());
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
 }

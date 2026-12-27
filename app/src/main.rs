@@ -6,7 +6,8 @@ use linote_windows::db::Database;
 use linote_windows::models::{
     AttachmentDataResult, AttachmentMeta, BackupResult, BlockInput, CreateNotebookInput,
     CreatePageInput, CreateSectionInput, DbStats, Notebook, PageFull, RecoveryCheckResult,
-    SaveAttachmentInput, SavePageInput, SearchHit, Section, VersionSnapshot, WorkspaceTree,
+    SaveAttachmentInput, SavePageDeltaInput, SavePageInput, SearchHit, Section, VersionSnapshot,
+    WorkspaceTree,
 };
 use linote_windows::{recovery, storage};
 use serde::Deserialize;
@@ -100,11 +101,32 @@ fn create_page(state: State<'_, AppState>, payload: CreatePageInput) -> Result<P
 }
 
 #[tauri::command(async)]
-fn save_page(state: State<'_, AppState>, payload: SavePageInput) -> Result<SaveResult, String> {
+fn save_page(
+    state: State<'_, AppState>,
+    payload: SavePageInput,
+    defer_fts: Option<bool>,
+) -> Result<SaveResult, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
-    storage::save_page_meta(&db, payload)
+    storage::save_page_meta_opts(&db, payload, defer_fts.unwrap_or(false))
         .map(|meta| SaveResult { meta })
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+fn save_page_delta(
+    state: State<'_, AppState>,
+    payload: SavePageDeltaInput,
+) -> Result<SaveResult, String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    storage::save_page_delta(&db, payload)
+        .map(|meta| SaveResult { meta })
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+fn reindex_page_fts(state: State<'_, AppState>, payload: PageIdPayload) -> Result<(), String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    storage::reindex_page_fts(&db, &payload.page_id).map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]
@@ -378,6 +400,8 @@ fn main() {
             create_section,
             create_page,
             save_page,
+            save_page_delta,
+            reindex_page_fts,
             save_recovery_draft,
             get_startup_recovery,
             restore_recovery_draft,
