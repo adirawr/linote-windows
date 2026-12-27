@@ -446,7 +446,7 @@ mod tests {
             BlockInput {
                 id: None,
                 block_type: "paragraph".to_string(),
-                content_json: r#"{"html":"Lihat <span data-note-link=\"n_android_1\">Catatan HP</span>"}#".to_string(),
+                content_json: serde_json::json!({"html": "Lihat <span data-note-link='n_android_1'>Catatan HP</span>"}).to_string(),
                 plain_text: "Lihat Catatan HP".to_string(),
                 checked: Some(false),
                 tags: Some(vec!["question".to_string()]),
