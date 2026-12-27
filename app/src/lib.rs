@@ -1,0 +1,364 @@
+pub mod backup;
+pub mod db;
+pub mod models;
+pub mod recovery;
+pub mod storage;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::Database;
+    use crate::models::{
+        BlockInput, CreateNotebookInput, CreatePageInput, CreateSectionInput, SavePageInput,
+    };
+    use std::path::PathBuf;
+
+    fn temp_db_path(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("linote_m1_test_{}_{}", name, db::new_uuid()));
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join("linote.db")
+    }
+
+    fn make_block(btype: &str, text: &str, checked: bool) -> BlockInput {
+        BlockInput {
+            id: None,
+            block_type: btype.to_string(),
+            content_json: "{}".to_string(),
+            plain_text: text.to_string(),
+            checked: Some(checked),
+            tags: Some(vec![]),
+            unknown_fields_json: None,
+        }
+    }
+
+    #[test]
+    fn test_wal_mode_and_migrations_idempotent() {
+        let path = temp_db_path("wal");
+        let database = Database::open(&path).expect("open db");
+        assert_eq!(database.journal_mode().unwrap().to_lowercase(), "wal");
+        assert_eq!(database.schema_version().unwrap(), db::CURRENT_SCHEMA_VERSION);
+        drop(database);
+
+        // Re-opening must be idempotent
+        let reopened = Database::open(&path).expect("reopen db");
+        assert_eq!(reopened.schema_version().unwrap(), db::CURRENT_SCHEMA_VERSION);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_crud_hierarchy_and_android_id_preservation() {
+        let path = temp_db_path("android_id");
+        let database = Database::open(&path).expect("open db");
+
+        let nb = storage::create_notebook(
+            &database,
+            CreateNotebookInput {
+                id: None,
+                name: "Dari Android".to_string(),
+                color: Some("#7D6EC7".to_string()),
+            },
+        )
+        .unwrap();
+
+        let sec = storage::create_section(
+            &database,
+            CreateSectionInput {
+                id: None,
+                notebook_id: nb.id.clone(),
+                section_group_id: None,
+                name: "Catatan Impor".to_string(),
+                color: None,
+            },
+        )
+        .unwrap();
+
+        let page = storage::create_page(
+            &database,
+            CreatePageInput {
+                id: Some("n_1735200000_android99".to_string()),
+                section_id: sec.id.clone(),
+                parent_page_id: None,
+                title: "Catatan dari HP".to_string(),
+                locked: Some(false),
+                enc_json: Some("{\"v\":2,\"alg\":\"AES-256-GCM\"}".to_string()),
+                unknown_fields_json: Some("{\"tgFiles\":[\"file_1\"]}".to_string()),
+                blocks: Some(vec![make_block("paragraph", "Halo dari Android", false)]),
+            },
+        )
+        .unwrap();
+
+        assert_eq!(page.meta.id, "n_1735200000_android99");
+        assert_eq!(
+            page.meta.unknown_fields_json.as_deref(),
+            Some("{\"tgFiles\":[\"file_1\"]}")
+        );
+
+        // Updating page MUST preserve Android ID, enc_json, and unknown_fields_json
+        let updated = storage::save_page(
+            &database,
+            SavePageInput {
+                page_id: page.meta.id.clone(),
+                title: "Catatan dari HP (Diedit)".to_string(),
+                title_manual: Some(true),
+                tags: Some(vec!["android".to_string()]),
+                pinned: Some(true),
+                locked: None,
+                blocks: vec![make_block("paragraph", "Isi diperbarui di Windows", false)],
+                create_version: Some(false),
+                version_reason: None,
+            },
+        )
+        .unwrap();
+
+        assert_eq!(updated.meta.id, "n_1735200000_android99");
+        assert_eq!(updated.meta.revision, 2);
+        assert_eq!(
+            updated.meta.enc_json.as_deref(),
+            Some("{\"v\":2,\"alg\":\"AES-256-GCM\"}")
+        );
+        assert_eq!(
+            updated.meta.unknown_fields_json.as_deref(),
+            Some("{\"tgFiles\":[\"file_1\"]}")
+        );
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_atomic_save_and_version_history_restore() {
+        let path = temp_db_path("versions");
+        let database = Database::open(&path).expect("open db");
+        storage::seed_starter_data_if_empty(&database).unwrap();
+
+        let tree = storage::get_workspace_tree(&database).unwrap();
+        let page_id = tree.pages[0].id.clone();
+
+        // Save v2 with snapshot of v1
+        storage::save_page(
+            &database,
+            SavePageInput {
+                page_id: page_id.clone(),
+                title: "Judul Revisi Kedua".to_string(),
+                title_manual: Some(true),
+                tags: None,
+                pinned: None,
+                locked: None,
+                blocks: vec![make_block("paragraph", "Konten revisi kedua", false)],
+                create_version: Some(true),
+                version_reason: Some("manual".to_string()),
+            },
+        )
+        .unwrap();
+
+        let versions = storage::list_versions(&database, &page_id).unwrap();
+        assert_eq!(versions.len(), 1);
+        assert_eq!(
+            versions[0].title,
+            "Selamat Datang di Linote Windows (Milestone 1)"
+        );
+
+        // Restore v1
+        let restored = storage::restore_version(&database, &page_id, &versions[0].id).unwrap();
+        assert_eq!(
+            restored.meta.title,
+            "Selamat Datang di Linote Windows (Milestone 1)"
+        );
+        assert_eq!(restored.blocks.len(), 3);
+
+        // Safety snapshot of v2 was also saved before restore
+        let versions_after = storage::list_versions(&database, &page_id).unwrap();
+        assert_eq!(versions_after.len(), 2);
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_trash_restore_and_permanent_delete_tombstone() {
+        let path = temp_db_path("trash");
+        let database = Database::open(&path).expect("open db");
+        storage::seed_starter_data_if_empty(&database).unwrap();
+
+        let tree = storage::get_workspace_tree(&database).unwrap();
+        let page_id = tree.pages[0].id.clone();
+
+        // Trash page -> hidden from active list & FTS5
+        storage::trash_page(&database, &page_id).unwrap();
+        let tree_trashed = storage::get_workspace_tree(&database).unwrap();
+        assert_eq!(tree_trashed.pages.len(), 0);
+        assert_eq!(tree_trashed.trashed_pages.len(), 1);
+        assert!(storage::search_pages_fts(&database, "SQLite", 10)
+            .unwrap()
+            .is_empty());
+
+        // Restore -> visible again & searchable
+        storage::restore_trashed_page(&database, &page_id).unwrap();
+        assert_eq!(
+            storage::search_pages_fts(&database, "SQLite", 10)
+                .unwrap()
+                .len(),
+            1
+        );
+
+        // Permanent delete -> tombstone recorded
+        storage::delete_page_permanently(&database, &page_id).unwrap();
+        let tomb_count: i64 = database
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM tombstones WHERE entity_type = 'page' AND entity_id = ?1;",
+                [&page_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(tomb_count, 1);
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_locked_note_excluded_from_fts5() {
+        let path = temp_db_path("locked_fts");
+        let database = Database::open(&path).expect("open db");
+        storage::seed_starter_data_if_empty(&database).unwrap();
+        let sec_id = storage::get_workspace_tree(&database).unwrap().sections[0]
+            .id
+            .clone();
+
+        let secret_page = storage::create_page(
+            &database,
+            CreatePageInput {
+                id: None,
+                section_id: sec_id,
+                parent_page_id: None,
+                title: "Brankas Rahasia".to_string(),
+                locked: Some(true),
+                enc_json: Some("{\"ciphertext\":\"abc\"}".to_string()),
+                unknown_fields_json: None,
+                blocks: Some(vec![make_block(
+                    "paragraph",
+                    "KODE_RAHASIA_SUPER_998877",
+                    false,
+                )]),
+            },
+        )
+        .unwrap();
+
+        assert!(secret_page.meta.locked);
+        let hits = storage::search_pages_fts(&database, "KODE_RAHASIA_SUPER_998877", 10).unwrap();
+        assert!(
+            hits.is_empty(),
+            "Locked page plaintext MUST NEVER appear in FTS5 index"
+        );
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_crash_recovery_journal_restore_and_discard() {
+        let path = temp_db_path("crash");
+        let database = Database::open(&path).expect("open db");
+        storage::seed_starter_data_if_empty(&database).unwrap();
+        let page_id = storage::get_workspace_tree(&database).unwrap().pages[0]
+            .id
+            .clone();
+
+        // Simulate active session + uncommitted dirty draft + crash (no mark_clean_shutdown)
+        recovery::mark_session_active(&database).unwrap();
+        recovery::save_recovery_draft(
+            &database,
+            &page_id,
+            "Draft Sebelum Mati Listrik",
+            &[make_block(
+                "paragraph",
+                "Teks penting yang belum sempat di-commit",
+                false,
+            )],
+        )
+        .unwrap();
+        drop(database);
+
+        // Next app launch detects unclean shutdown + 1 recovery draft
+        let reopened = Database::open(&path).expect("reopen");
+        let check = recovery::check_crash_recovery(&reopened).unwrap();
+        assert!(check.unclean_shutdown);
+        assert_eq!(check.drafts.len(), 1);
+        assert_eq!(check.drafts[0].title, "Draft Sebelum Mati Listrik");
+
+        // Restore draft atomically
+        assert!(recovery::restore_recovery_draft(&reopened, &page_id).unwrap());
+        let page = storage::get_page_full(&reopened, &page_id).unwrap();
+        assert_eq!(page.meta.title, "Draft Sebelum Mati Listrik");
+        assert_eq!(
+            page.blocks[0].plain_text,
+            "Teks penting yang belum sempat di-commit"
+        );
+
+        // Journal cleared and clean shutdown resets flag
+        recovery::mark_clean_shutdown(&reopened).unwrap();
+        let check2 = recovery::check_crash_recovery(&reopened).unwrap();
+        assert!(!check2.unclean_shutdown);
+        assert!(check2.drafts.is_empty());
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_verified_backup_and_safe_rotation() {
+        let path = temp_db_path("backup");
+        let backup_dir = path.parent().unwrap().join("backups");
+        let database = Database::open(&path).expect("open db");
+        storage::seed_starter_data_if_empty(&database).unwrap();
+
+        for _ in 0..4 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            let res = backup::create_verified_backup(&database, &backup_dir, 2).unwrap();
+            assert!(res.integrity_ok);
+            assert!(res.byte_size > 0);
+        }
+
+        let files: Vec<_> = std::fs::read_dir(&backup_dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".db"))
+            .collect();
+        assert_eq!(files.len(), 2);
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_bulk_fts5_search_and_blocks() {
+        let path = temp_db_path("bulk");
+        let database = Database::open(&path).expect("open db");
+        storage::seed_starter_data_if_empty(&database).unwrap();
+        let sec_id = storage::get_workspace_tree(&database).unwrap().sections[0]
+            .id
+            .clone();
+
+        for i in 0..50 {
+            storage::create_page(
+                &database,
+                CreatePageInput {
+                    id: None,
+                    section_id: sec_id.clone(),
+                    parent_page_id: None,
+                    title: format!("Catatan Operasional #{}", i),
+                    locked: Some(false),
+                    enc_json: None,
+                    unknown_fields_json: None,
+                    blocks: Some(vec![make_block(
+                        "paragraph",
+                        &format!("Verifikasi instalasi ASTINET order LOP270{:03}", i),
+                        false,
+                    )]),
+                },
+            )
+            .unwrap();
+        }
+
+        let hits = storage::search_pages_fts(&database, "LOP270042", 10).unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].title, "Catatan Operasional #42");
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+}
