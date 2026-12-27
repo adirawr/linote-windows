@@ -1,1 +1,56 @@
+name: Build & Test Linote Windows (Milestone 1)
 
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'm1_bundle.json'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack m1_bundle.json if present
+        shell: pwsh
+        run: |
+          if (Test-Path "m1_bundle.json") {
+            python -c "import json, pathlib; d = json.loads(pathlib.Path('m1_bundle.json').read_text(encoding='utf-8')); [pathlib.Path(k).parent.mkdir(parents=True, exist_ok=True) or pathlib.Path(k).write_text(v, encoding='utf-8') for k, v in d.items()]"
+            Remove-Item "m1_bundle.json"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Milestone 1: SQLite WAL/FTS5 storage, autosave, crash recovery, backup & tests"
+            git push origin HEAD:main
+          }
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Automated Storage, Recovery & Backup Tests (cargo test)
+        working-directory: app
+        run: cargo test --lib -- --nocapture
+
+      - name: Generate icon.ico from icon.png
+        working-directory: app
+        shell: pwsh
+        run: |
+          python -c "import pathlib, struct; p = pathlib.Path('icons/icon.png').read_bytes(); pathlib.Path('icons/icon.ico').write_bytes(struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', 0, 0, 0, 0, 1, 32, len(p), 22) + p)"
+
+      - name: Build Linote Windows Release (.exe)
+        working-directory: app
+        run: cargo build --release
+
+      - name: Upload linote-windows.exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linote-windows-m1-x64
+          path: app/target/release/linote-windows.exe
