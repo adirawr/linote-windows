@@ -477,6 +477,21 @@ html, body {
 .fm-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; max-width: 520px; padding: 9px 0; border-bottom: 1px solid var(--border); }
 html[data-page-width="narrow"] #docSurface { max-width: 720px; }
 html[data-page-width="medium"] #docSurface { max-width: 960px; }
+/* Ikon tag di margin kiri, teks tetap rata */
+#editorInner { padding-left: 84px; }
+#docSurface .doc-chunk { margin-left: -84px; padding-left: 84px; }
+#docSurface .block-gutter, #printArea .block-gutter { left: auto; right: 100%; margin-right: 6px; white-space: nowrap; }
+#docSurface .doc-block[data-has-tags], #docSurface .doc-block[data-type="checklist"], #printArea .doc-block[data-has-tags], #printArea .doc-block[data-type="checklist"] { padding-left: 4px; }
+#docSurface .doc-block[data-type="bullet"], #printArea .doc-block[data-type="bullet"] { padding-left: 26px; }
+#docSurface .doc-block[data-type="numbered"], #printArea .doc-block[data-type="numbered"] { padding-left: 28px; }
+.doc-block[data-type="bullet"][data-has-tags]::before { left: 10px; }
+.doc-block[data-type="numbered"][data-has-tags]::before { left: 8px; }
+.doc-block[data-type="checklist"][data-checked="true"] { background: transparent; }
+#printArea { padding-left: 80px; }
+.linote-table { background: transparent; min-width: 0; }
+.linote-table td { min-width: 90px; padding: 3px 8px; }
+.linote-table tr:first-child td { background: transparent; font-weight: 400; }
+.table-controls { display: none !important; }
 </style>
 </head>
 <body>
@@ -1429,7 +1444,7 @@ function createTableEl(meta, id) {
 
   const rows = Array.isArray(meta.rows) && meta.rows.length > 0
     ? meta.rows.map(r => r.slice())
-    : [['Kolom 1', 'Kolom 2', 'Kolom 3'], ['', '', '']];
+    : [['', '', ''], ['', '', '']];
   const colWidths = Array.isArray(meta.colWidths) && meta.colWidths.length === rows[0].length
     ? meta.colWidths.slice()
     : rows[0].map(() => 160);
@@ -2235,15 +2250,46 @@ function applyInlineStyleSpan(prop, value) {
       sel.addRange(r2);
     }
   } else {
-    const frag = range.extractContents();
-    const sp = document.createElement('span');
-    if (value) sp.style[prop] = value;
-    sp.appendChild(frag);
-    range.insertNode(sp);
-    const r2 = document.createRange();
-    r2.selectNodeContents(sp);
-    sel.removeAllRanges();
-    sel.addRange(r2);
+    const node = range.commonAncestorContainer;
+    const cell = (node.nodeType === 1 ? node : node.parentElement).closest('td');
+    const hosts = cell ? [cell] : getSelectedBlocks().filter(x => !['table', 'image', 'divider'].includes(x.dataset.type));
+    const made = [];
+    for (const host of hosts) {
+      const r = document.createRange();
+      r.selectNodeContents(host);
+      const g = host.querySelector(':scope > .block-gutter');
+      if (g) r.setStartAfter(g);
+      if (host.contains(range.startContainer) && r.comparePoint(range.startContainer, range.startOffset) >= 0) r.setStart(range.startContainer, range.startOffset);
+      if (host.contains(range.endContainer)) r.setEnd(range.endContainer, range.endOffset);
+      if (!r.toString()) continue;
+      const frag = r.extractContents();
+      frag.querySelectorAll('span, font').forEach(x => { x.style[prop] = ''; if (prop === 'fontSize') x.removeAttribute('size'); if (prop === 'fontFamily') x.removeAttribute('face'); });
+      const sp = document.createElement('span');
+      if (value) sp.style[prop] = value;
+      sp.appendChild(frag);
+      r.insertNode(sp);
+      for (let up = sp.parentElement; up && up !== host && up.tagName === 'SPAN' && up.textContent === sp.textContent;) {
+        const next = up.parentElement;
+        up.style[prop] = '';
+        if (!up.getAttribute('style')) up.replaceWith(...up.childNodes);
+        up = next;
+      }
+      made.push(sp);
+      host.querySelectorAll('span:not([class])').forEach(x => {
+        if (x === sp) return;
+        if (!x.textContent && !x.children.length) x.remove();
+        else if (!x.getAttribute('style') && x.attributes.length <= 1) x.replaceWith(...x.childNodes);
+      });
+      if (cell) cell.dispatchEvent(new Event('input')); else markBlockDirty(host);
+    }
+    if (made.length) {
+      const r2 = document.createRange();
+      r2.setStart(made[0], 0);
+      r2.setEnd(made[made.length - 1], made[made.length - 1].childNodes.length);
+      sel.removeAllRanges();
+      sel.addRange(r2);
+      saveCurrentSelection();
+    }
   }
   syncToolbarState();
   scheduleAutosave();
@@ -2725,6 +2771,13 @@ docSurface.addEventListener('keydown', (e) => {
     if (t === 'code') return;
 
     state.structuralDirty = true;
+    setTimeout(() => {
+      const cur = getActiveBlock();
+      if (!cur || cur === blk) return;
+      const fresh = blk.textContent.trim() ? cur : blk;
+      delete fresh.dataset.tagImportant; delete fresh.dataset.tagQuestion;
+      syncBlockGutter(fresh); markBlockDirty(fresh); scheduleAutosave();
+    }, 0);
 
     if (blk.childNodes.length <= 2 && (blk.textContent || '').trim() === '---') {
       e.preventDefault();
@@ -3529,6 +3582,12 @@ async function openPage(pageId) {
   state.activePage = full;
   renderPageList();
   renderEditorFromPage();
+  // Halaman kosong: langsung siap diketik tanpa perlu klik judul lalu Tab
+  const only = getTotalBlockCount() === 1 && getLastBlock();
+  if (only && !only.textContent && !['table', 'image', 'divider'].includes(only.dataset.type) && document.activeElement !== titleInput) {
+    activateChunk(getBlockChunk(only), true);
+    placeCaretAtStart(only);
+  }
 }
 
 function scheduleAutosave(fromHistory) {
@@ -3881,11 +3940,14 @@ document.getElementById('btnRedo').onclick = () => stepHistory(true);
 
 // Click empty area below surface -> focus end of document
 document.getElementById('editorScroll').addEventListener('click', (e) => {
-  if (e.target.id === 'editorScroll' || e.target.id === 'editorInner') {
+  const blank = e.target.id === 'editorScroll' || e.target.id === 'editorInner' || e.target === docSurface || e.target.classList.contains('doc-chunk');
+  const end = getLastBlock();
+  if (blank && getSelection().isCollapsed && (!end || e.clientY > end.getBoundingClientRect().bottom)) {
     clearMediaSelection();
     clearAllSelection();
     const last = getLastBlock();
     if (last && !['table', 'image', 'divider'].includes(last.dataset.type)) {
+      activateChunk(getBlockChunk(last), true);
       placeCaretAtEnd(last);
     } else {
       const p = createTextBlockEl('paragraph', '');
@@ -4031,9 +4093,13 @@ document.getElementById('btnLockPage').onclick = async () => {
 };
 document.getElementById('btnTrashPage').onclick = async () => {
   if (!state.activePage) return;
+  if (state.dirty && !(await flushSave(false))) return;
+  clearTimeout(state.autosaveTimer); clearTimeout(state.recoveryTimer);
+  state.autosaveTimer = null;
   await invoke('trash_page', { payload: { page_id: state.activePage.meta.id } });
   state.activePageId = null; state.activePage = null;
   await refreshWorkspace();
+  if (!state.activePage) { docSurface.innerHTML = ''; titleInput.value = ''; }
   showToast('Dipindahkan ke Trash');
 };
 document.getElementById('btnBackup').onclick = async () => {
@@ -4651,12 +4717,53 @@ function showFileSection(key) {
     },
     check: (label, on, fn) => { const c = el('input', '', ''); c.type = 'checkbox'; c.checked = on; c.onchange = () => fn(c.checked); row(label, c); }
   });
+  if (!fileMenu.contains(document.activeElement)) document.activeElement.blur();
   fileMenu.classList.add('open');
 }
+window.addEventListener('keydown', (e) => {
+  if (!fileMenu.classList.contains('open') || e.key === 'Escape' || e.key === 'Tab') return;
+  if (!fileMenu.contains(e.target)) e.preventDefault();
+  e.stopPropagation();
+}, true);
 document.getElementById('btnFile').onclick = () => showFileSection('info');
 document.addEventListener('keydown', (e) => {
   if (e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); showFileSection('info'); }
   else if (e.key === 'Escape') closeFileMenu();
+});
+
+// Klik di area kosong atau sela toolbar tidak boleh menghilangkan kursor
+document.addEventListener('mousedown', (e) => {
+  const t = e.target;
+  if (e.button !== 0 || !t.closest) return;
+  if (t.closest('.doc-block, input, textarea, select, .modal-overlay, #fileMenu')) return;
+  if (t.closest('.editor-toolbar, header.topbar, .statusbar')) { e.preventDefault(); return; }
+  if (!t.closest('#editorScroll') || e.offsetX > t.clientWidth) return;
+  e.preventDefault();
+  const rect = docSurface.getBoundingClientRect();
+  const hit = document.elementFromPoint(rect.left + rect.width / 2, e.clientY);
+  const blk = hit && hit.closest('#docSurface .doc-block');
+  if (!blk || ['table', 'image', 'divider'].includes(blk.dataset.type)) return;
+  activateChunk(getBlockChunk(blk), true);
+  if (e.clientX < blk.getBoundingClientRect().left + 30) placeCaretAtStart(blk); else placeCaretAtEnd(blk);
+});
+
+// Menu klik kanan tabel (pengganti deretan tombol di atas tabel)
+docSurface.addEventListener('contextmenu', (e) => {
+  const wrap = e.target.closest('td') && e.target.closest('[data-type="table"]');
+  if (!wrap) return;
+  e.preventDefault();
+  itemMenu.innerHTML = '';
+  const names = { '+ Baris': 'Tambah baris', '- Baris': 'Hapus baris terakhir', '+ Kolom': 'Tambah kolom', '- Kolom': 'Hapus kolom terakhir', 'Hapus': 'Hapus tabel' };
+  wrap.querySelectorAll('.table-controls button').forEach((orig) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ctx-item';
+    b.textContent = names[orig.textContent.trim()] || orig.textContent;
+    b.onclick = () => { itemMenu.classList.remove('open'); commitHistory(); orig.click(); };
+    itemMenu.appendChild(b);
+  });
+  itemMenu.classList.add('open');
+  itemMenu.style.left = Math.min(window.innerWidth - 220, e.clientX) + 'px';
+  itemMenu.style.top = Math.min(window.innerHeight - itemMenu.offsetHeight - 8, e.clientY) + 'px';
 });
 
 // Boot
