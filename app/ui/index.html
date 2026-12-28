@@ -459,6 +459,24 @@ html, body {
   #printArea { display: block; color: #000; }
   #printArea * { color: #000; }
 }
+#selBlockType[hidden] { display: none; }
+.style-chips { display: flex; gap: 1px; }
+.style-chip { font-size: 12px; font-weight: 600; min-width: 28px; padding: 0 6px; }
+.file-btn { border: 0; background: var(--accent, #6d5bd0); color: #fff; font: 600 12.5px inherit; font-family: inherit; padding: 5px 14px; border-radius: 6px; cursor: pointer; }
+#btnOpenFile, #btnExport, #btnPrint, #btnSaveVersion, #btnVersions, #btnBackup, #btnRestoreBackup, #btnCycleTheme, #btnToggleMode, #btnSpellcheck, .topbar-right .tb-sep { display: none !important; }
+#fileMenu { position: fixed; inset: 0; z-index: 40; display: none; background: var(--bg-elevated, #fff); }
+#fileMenu.open { display: flex; }
+.fm-nav { width: 200px; flex: none; padding: 12px 8px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+.fm-nav button, .fm-item { text-align: left; background: none; border: 0; border-radius: 8px; padding: 9px 12px; font: inherit; color: inherit; cursor: pointer; }
+.fm-nav button.on { background: var(--accent, #6d5bd0); color: #fff; }
+.fm-body { flex: 1; overflow: auto; padding: 28px 36px; }
+.fm-body h2 { margin: 0 0 16px; font-size: 22px; }
+.fm-item { display: block; width: 100%; max-width: 520px; border: 1px solid var(--border); margin-bottom: 8px; }
+.fm-item:hover, .fm-nav button:not(.on):hover { background: rgba(127,127,127,.12); }
+.fm-item small { display: block; color: var(--text-muted); }
+.fm-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; max-width: 520px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+html[data-page-width="narrow"] #docSurface { max-width: 720px; }
+html[data-page-width="medium"] #docSurface { max-width: 960px; }
 </style>
 </head>
 <body>
@@ -474,6 +492,7 @@ html, body {
           <circle cx="65" cy="44" r="7" fill="#F7B996"/>
         </svg>
       </div>
+      <button type="button" class="file-btn" id="btnFile" title="Menu File (Alt+F)">File</button>
       <button class="icon-btn" id="btnToggleSidebar" title="Sidebar Notebook">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
       </button>
@@ -490,6 +509,15 @@ html, body {
     </div>
 
     <div class="topbar-right">
+          <button class="icon-btn" id="btnPinPage" title="Sematkan Halaman"><svg viewBox="0 0 24 24"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg></button>
+          <button class="icon-btn" style="display:none" id="btnLockPage" title="Kunci Halaman"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>
+          <button class="icon-btn" id="btnTrashPage" title="Pindah ke Trash" style="color:var(--danger);"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+      <div class="tb-sep"></div>
+          <button class="icon-btn" id="btnOpenFile" title="Buka .txt, .md, .mht (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+          <button class="icon-btn" id="btnExport" title="Simpan sebagai .txt (Ctrl+Shift+S)"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>
+          <button class="icon-btn" id="btnPrint" title="Cetak / PDF (Ctrl+P)"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/></svg></button>
+      <div class="tb-sep"></div>
+          <button class="icon-btn" id="btnSaveVersion" title="Simpan Versi (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
       <button class="icon-btn" id="btnSpellcheck" title="Pemeriksa Ejaan: Off">
         <svg viewBox="0 0 24 24"><path d="M6 16l6-12 6 12"/><path d="M8 12h8"/><path d="M16 20l2 2 4-4"/></svg>
       </button>
@@ -563,7 +591,8 @@ html, body {
         <button class="icon-btn" id="btnRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg></button>
         <div class="tb-sep"></div>
 
-        <select class="tb-select" id="selBlockType" title="Gaya Blok (Ctrl+Alt+1/2/3)" style="width:92px;">
+        <div class="style-chips"><button type="button" class="icon-btn style-chip" data-style="paragraph" title="Teks biasa">Teks</button><button type="button" class="icon-btn style-chip" data-style="h1" title="Heading 1 (Ctrl+Alt+1)">H1</button><button type="button" class="icon-btn style-chip" data-style="h2" title="Heading 2 (Ctrl+Alt+2)">H2</button><button type="button" class="icon-btn style-chip" data-style="h3" title="Heading 3 (Ctrl+Alt+3)">H3</button><button type="button" class="icon-btn style-chip" data-style="subheading" title="Subjudul">Sub</button><button type="button" class="icon-btn style-chip" data-style="quote" title="Kutipan">&#10077;</button><button type="button" class="icon-btn style-chip" data-style="callout" title="Sorotan">Sorot</button><button type="button" class="icon-btn style-chip" data-style="code" title="Kode">&lt;/&gt;</button></div>
+        <select class="tb-select" hidden id="selBlockType" title="Gaya Blok (Ctrl+Alt+1/2/3)" style="width:92px;">
           <option value="paragraph">Teks</option>
           <option value="h1">Heading 1</option>
           <option value="h2">Heading 2</option>
@@ -645,14 +674,7 @@ html, body {
         <button class="icon-btn" id="btnDate" title="Tanggal & Waktu (F5)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button>
 
         <div style="margin-left:auto;display:flex;align-items:center;gap:2px;">
-          <button class="icon-btn" id="btnOpenFile" title="Buka .txt/.md (Ctrl+O)">Buka</button>
-          <button class="icon-btn" id="btnExport" title="Simpan sebagai .txt (Ctrl+Shift+S)">.txt</button>
-          <button class="icon-btn" id="btnPrint" title="Cetak / PDF (Ctrl+P)">Cetak</button>
-          <input type="file" id="inpTextFile" accept=".txt,.md,text/plain" style="display:none;">
-          <button class="icon-btn" id="btnSaveVersion" title="Simpan Versi (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
-          <button class="icon-btn" id="btnPinPage" title="Sematkan Halaman"><svg viewBox="0 0 24 24"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg></button>
-          <button class="icon-btn" style="display:none" id="btnLockPage" title="Kunci Halaman"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>
-          <button class="icon-btn" id="btnTrashPage" title="Pindah ke Trash" style="color:var(--danger);"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+          <input type="file" id="inpTextFile" accept=".txt,.md,.mht,.mhtml,text/plain" style="display:none;">
         </div>
       </div>
 
@@ -2148,6 +2170,7 @@ function syncToolbarState() {
   const blk = getActiveBlock();
   if (blk) {
     const t = blk.dataset.type || 'paragraph';
+    document.querySelectorAll('.style-chip').forEach(c => c.classList.toggle('active', c.dataset.style === t));
     tbRefs.selBlockType.value = ['paragraph', 'h1', 'h2', 'h3', 'subheading', 'quote', 'callout', 'code'].includes(t) ? t : 'paragraph';
     tbRefs.btnChecklist.classList.toggle('active', t === 'checklist');
     tbRefs.btnBullet.classList.toggle('active', t === 'bullet');
@@ -3040,9 +3063,10 @@ function htmlToBlocks(html) {
   });
   doc.body.querySelectorAll('b[style*="font-weight"]').forEach(b => { if (b.style.fontWeight === 'normal') b.replaceWith(...b.childNodes); });
   const out = [];
-  let buf = doc.createElement('div'), type = 'paragraph', depth = 0;
+  let buf = doc.createElement('div'), type = 'paragraph', depth = 0, mark = {};
   const flush = () => {
-    if (buf.textContent.trim()) out.push({ type, html: sanitizeInlineHtml(buf.innerHTML.replace(/\s*\n\s*/g, ' ')).trim(), indent: depth });
+    if (buf.textContent.trim() || mark.checked !== undefined || mark.tags) out.push({ type, html: sanitizeInlineHtml(buf.innerHTML.replace(/\s*\n\s*/g, ' ')).trim(), indent: depth, ...mark });
+    mark = {};
     buf = doc.createElement('div');
   };
   function walk(node, parent, list, level) {
@@ -3050,6 +3074,19 @@ function htmlToBlocks(html) {
       if (ch.nodeType === 3) { parent.append(ch.textContent); continue; }
       if (ch.nodeType !== 1) continue;
       const tag = ch.tagName;
+      if (tag === 'IMG' || ch.dataset.tag) {
+        const name = [ch.alt, ch.title, ch.dataset.tag].join(' ').toLowerCase();
+        const addTag = (t) => { mark.tags = [...(mark.tags || []), t]; };
+        if (/completed|selesai|\bchecked/.test(name)) mark.checked = true;
+        else if (/to.?do|tugas|check ?box|kotak centang/.test(name)) mark.checked = false;
+        else if (/important|penting|\bstar\b|bintang/.test(name)) addTag('important');
+        else if (/question|pertanyaan/.test(name)) addTag('question');
+        else if (ch.getAttribute('src')) {
+          flush();
+          out.push({ type: 'image', src: ch.getAttribute('src'), small: ch.width > 0 && ch.width <= 32 });
+        }
+        continue;
+      }
       if (tag === 'TABLE') {
         flush();
         const rows = [...ch.rows].map(r => [...r.cells].map(c => sanitizeInlineHtml(c.innerHTML).trim()));
@@ -3064,7 +3101,7 @@ function htmlToBlocks(html) {
         depth = Math.min(4, level);
         walk(ch, buf, list, level); flush();
         type = 'paragraph'; depth = 0;
-      } else if (/^(B|STRONG|I|EM|U|S|A|SUB|SUP|SPAN|MARK|CODE|FONT)$/.test(tag) && !ch.querySelector('p,div,li,table,ul,ol')) {
+      } else if (/^(B|STRONG|I|EM|U|S|A|SUB|SUP|SPAN|MARK|CODE|FONT)$/.test(tag) && !ch.querySelector('p,div,li,table,ul,ol,img')) {
         const copy = ch.cloneNode(true); buf.append(copy);
       } else walk(ch, buf, list, level);
     }
@@ -3081,7 +3118,7 @@ function insertRichBlocks(blocks) {
   let last = null;
   const frag = document.createDocumentFragment();
   for (const b of blocks) {
-    last = b.type === 'table' ? createTableEl({ rows: b.rows }) : createTextBlockEl(b.type, b.html, { indent: b.indent });
+    last = b.type === 'table' ? createTableEl({ rows: b.rows }) : createTextBlockEl(b.checked === undefined ? b.type : 'checklist', b.html, { indent: b.indent, checked: b.checked, tags: b.tags });
     frag.appendChild(last);
   }
   tailCh.insertBefore(frag, tail);
@@ -3114,8 +3151,8 @@ docSurface.addEventListener('paste', async (e) => {
 
   e.preventDefault();
   if (!state.forcePlainPaste && htmlData && htmlData.length < 2000000) {
-    const blocks = htmlToBlocks(htmlData);
-    if (blocks.length > 1 || (blocks[0] && blocks[0].type !== 'paragraph')) { insertRichBlocks(blocks); return; }
+    const blocks = htmlToBlocks(htmlData).filter(b => b.type !== 'image');
+    if (blocks.length > 1 || (blocks[0] && (blocks[0].type !== 'paragraph' || blocks[0].tags || blocks[0].checked !== undefined))) { insertRichBlocks(blocks); return; }
   }
   if (state.forcePlainPaste || !htmlData || plain.includes('\n') || htmlData.length > 80000) {
     state.forcePlainPaste = false;
@@ -3543,7 +3580,9 @@ async function doSave(createVersion, reason) {
     if (canDelta) {
       const updatedBlocks = [];
       let allHaveIds = true;
-      for (const el of state.dirtyBlocks) {
+      const pending = [...state.dirtyBlocks];
+      state.dirtyBlocks.clear();
+      for (const el of pending) {
         if (!el.isConnected || !docSurface.contains(el)) { allHaveIds = false; break; }
         if (!el.dataset.blockId) { allHaveIds = false; break; }
         const s = serializeBlockEl(el);
@@ -3571,7 +3610,6 @@ async function doSave(createVersion, reason) {
               version_reason: snap ? 'auto_open' : null
             }
           });
-          state.dirtyBlocks.clear();
           scheduleFtsReindex();
         } catch {
           // Block not in DB yet or command unavailable -> fall through to full save_page
@@ -3583,6 +3621,8 @@ async function doSave(createVersion, reason) {
     if (!updated) {
       const blocks = serializeSurfaceToBlocks();
       const deferFts = isLarge && !createVersion;
+      state.dirtyBlocks.clear();
+      state.structuralDirty = false;
       updated = await invoke('save_page', {
         payload: {
           page_id: state.activePage.meta.id,
@@ -3596,8 +3636,6 @@ async function doSave(createVersion, reason) {
         },
         deferFts: deferFts
       });
-      state.dirtyBlocks.clear();
-      state.structuralDirty = false;
       if (deferFts) scheduleFtsReindex();
       else state.ftsDirty = false;
     }
@@ -3623,6 +3661,7 @@ async function doSave(createVersion, reason) {
     }
     return true;
   } catch (err) {
+    state.structuralDirty = true; // simpan berikutnya menulis seluruh halaman
     setSaveStatus('Gagal simpan: ' + err, true);
     showToast('Gagal simpan, halaman tidak dipindah: ' + err);
     clearTimeout(state.autosaveTimer);
@@ -4236,6 +4275,7 @@ function openItemMenu(e, kind, id, name) {
 // Buka, simpan, dan cetak berkas
 async function openTextFile(file) {
   if (!state.activeSectionId) return;
+  if (/\.mht(ml)?$/i.test(file.name)) return importMht(file);
   const bytes = await file.arrayBuffer();
   let text;
   try { text = new TextDecoder(bytes.byteLength > 1 && new Uint8Array(bytes)[0] === 0xFF ? 'utf-16le' : 'utf-8', { fatal: true }).decode(bytes); }
@@ -4280,6 +4320,7 @@ function preparePrint() {
   document.getElementById('printArea')?.remove();
   const area = document.createElement('div');
   area.id = 'printArea';
+  if (state.printHtml) { area.innerHTML = state.printHtml; document.body.appendChild(area); return; }
   const h = document.createElement('h1');
   h.textContent = titleInput.value;
   const body = docSurface.cloneNode(true);
@@ -4311,7 +4352,7 @@ document.addEventListener('keydown', (e) => {
 const backupBtn = document.getElementById('btnBackup');
 const restoreBtn = document.createElement('button');
 restoreBtn.type = 'button'; restoreBtn.className = 'icon-btn'; restoreBtn.id = 'btnRestoreBackup';
-restoreBtn.textContent = 'Pulihkan'; restoreBtn.title = 'Pulihkan dari backup';
+restoreBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>'; restoreBtn.title = 'Pulihkan dari backup';
 backupBtn.after(restoreBtn);
 const versionHead = document.querySelector('#versionModal .modal-head span');
 document.getElementById('btnVersions').addEventListener('click', () => { versionHead.textContent = 'Riwayat Versi'; });
@@ -4336,9 +4377,287 @@ restoreBtn.onclick = async () => {
   }
   document.getElementById('versionModal').classList.add('open');
 };
-const runAutoBackup = () => invoke('auto_backup').catch(err => showToast('Backup otomatis gagal: ' + err));
+const runAutoBackup = () => !extraPrefs.noAutoBackup && invoke('auto_backup').catch(err => showToast('Backup otomatis gagal: ' + err));
 setTimeout(runAutoBackup, 5000);
 setInterval(runAutoBackup, 3600000);
+
+document.querySelectorAll('.style-chip').forEach((chip) => {
+  chip.onmousedown = (e) => e.preventDefault();
+  chip.onclick = () => {
+    const blocks = getSelectedBlocks();
+    const next = blocks.every(b => b.dataset.type === chip.dataset.style) ? 'paragraph' : chip.dataset.style;
+    commitHistory();
+    blocks.forEach(b => setBlockType(b, next));
+    syncToolbarState(); scheduleAutosave();
+  };
+});
+
+// Impor MHT (OneNote / Word)
+function parseMht(raw) {
+  const split = (part) => {
+    const m = part.match(/\r?\n\r?\n/);
+    const head = part.slice(0, m ? m.index : 0).replace(/\r?\n[ \t]+/g, ' ');
+    const get = (n) => (head.match(new RegExp('^' + n + ':\\s*(.*)$', 'im')) || [])[1]?.trim() || '';
+    let body = part.slice(m ? m.index + m[0].length : 0);
+    const enc = get('Content-Transfer-Encoding').toLowerCase();
+    if (enc === 'base64') body = atob(body.replace(/\s+/g, ''));
+    else if (enc === 'quoted-printable') body = body.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    return { type: get('Content-Type'), location: get('Content-Location'), cid: get('Content-ID').replace(/[<>]/g, ''), body };
+  };
+  const boundary = raw.match(/boundary="?([^";\r\n]+)/i);
+  const parts = (boundary ? raw.split('--' + boundary[1]).slice(1) : [raw]).map(p => split(p.replace(/^\r?\n/, '')));
+  let html = '';
+  const images = new Map();
+  for (const p of parts) {
+    if (/text\/html/i.test(p.type)) {
+      const cs = (p.type.match(/charset="?([\w-]+)/i) || p.body.match(/charset="?([\w-]+)/i) || [])[1] || 'utf-8';
+      const bytes = Uint8Array.from(p.body, c => c.charCodeAt(0));
+      try { html += new TextDecoder(cs).decode(bytes); } catch { html += new TextDecoder().decode(bytes); }
+    } else if (/^image\//i.test(p.type)) {
+      const img = { mime: p.type.split(';')[0], data: btoa(p.body) };
+      if (p.cid) images.set('cid:' + p.cid, img);
+      if (p.location) images.set(p.location.split(/[\/\\]/).pop(), img);
+    }
+  }
+  return { html, images };
+}
+
+async function importMht(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let raw = '';
+  for (let i = 0; i < bytes.length; i += 32768) raw += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  const { html, images } = parseMht(raw);
+  const parsed = htmlToBlocks(html);
+  if (!parsed.length) { showToast('Isi MHT tidak ditemukan'); return; }
+  if (state.dirty && !(await flushSave(false))) return;
+  const title = file.name.replace(/\.mht(ml)?$/i, '');
+  try {
+    const page = await invoke('create_page', { payload: { section_id: state.activeSectionId, title, blocks: [] } });
+    const blocks = [];
+    let missing = 0;
+    const add = (type, content, plain, extra) => blocks.push({ block_type: type, content_json: JSON.stringify(content), plain_text: plain, ...extra });
+    for (const b of parsed) {
+      if (b.type === 'table') add('table', { rows: b.rows }, b.rows.map(r => r.map(htmlToPlainText).join(' ')).join('\n'));
+      else if (b.type === 'image') {
+        const img = images.get(b.src) || images.get(b.src.split(/[\/\\]/).pop());
+        if (!img) { missing++; continue; }
+        const meta = await invoke('save_attachment', { payload: { page_id: page.meta.id, file_name: b.src.split(/[\/\\:]/).pop() || 'gambar.png', mime_type: img.mime, data_base64: img.data } });
+        add('image', { attachmentId: meta.id, fileName: meta.file_name, widthPct: b.small ? 12 : 55, align: 'left', caption: '' }, meta.file_name);
+      } else {
+        const type = b.checked === undefined ? b.type : 'checklist';
+        add(type, { html: b.html, indent: b.indent }, htmlToPlainText(b.html), { checked: !!b.checked, tags: b.tags || [] });
+      }
+    }
+    await invoke('save_page', { payload: { page_id: page.meta.id, title, title_manual: true, blocks } });
+    state.viewingTrash = false; state.searchResults = null;
+    await refreshWorkspace();
+    await openPage(page.meta.id);
+    if (missing) showToast(missing + ' gambar tidak ditemukan di file MHT');
+  } catch (err) { showToast('Gagal mengimpor: ' + err); }
+}
+
+// ---------- Menu File ----------
+const EXTRA_KEY = 'linote-extra-prefs';
+let extraPrefs = {};
+try { extraPrefs = JSON.parse(localStorage.getItem(EXTRA_KEY)) || {}; } catch {}
+function saveExtra() {
+  try { localStorage.setItem(EXTRA_KEY, JSON.stringify(extraPrefs)); } catch {}
+  document.documentElement.dataset.pageWidth = extraPrefs.pageWidth || '';
+}
+saveExtra();
+document.addEventListener('paste', () => { if (extraPrefs.plainPaste) state.forcePlainPaste = true; }, true);
+
+async function collectPages(scope) {
+  if (state.dirty && !(await flushSave(false))) throw 'halaman belum tersimpan';
+  if (scope === 'page') return state.activePage ? [{ title: titleInput.value, blocks: serializeSurfaceToBlocks() }] : [];
+  const out = [];
+  for (const p of state.tree.pages.filter(p => p.section_id === state.activeSectionId && !p.trashed)) {
+    const full = await invoke('get_page', { payload: { page_id: p.id } });
+    out.push({ title: full.meta.title, blocks: full.blocks });
+  }
+  return out;
+}
+async function pagesToHtml(pages, separateImages) {
+  const images = [];
+  let html = '';
+  for (const [n, page] of pages.entries()) {
+    html += `<h1${n ? ' style="page-break-before:always"' : ''}>${escapeHtml(page.title)}</h1>`;
+    let list = '';
+    const close = () => { if (list) html += `</${list}>`; list = ''; };
+    for (const b of page.blocks) {
+      const m = parseJson(b.content_json), type = b.block_type;
+      const want = type === 'bullet' ? 'ul' : type === 'numbered' ? 'ol' : '';
+      if (want !== list) { close(); if (want) html += `<${want}>`; list = want; }
+      const style = `${m.indent ? `margin-left:${m.indent * 22}px;` : ''}${m.align ? `text-align:${m.align};` : ''}`;
+      const at = style ? ` style="${style}"` : '';
+      let tags = (b.tags || []).includes('important') ? '<span data-tag="Important">&#9733; </span>' : '';
+      if ((b.tags || []).includes('question')) tags += '<span data-tag="Question">? </span>';
+      if (type === 'checklist') tags = `<span data-tag="${b.checked ? 'Completed' : 'To Do'}">${b.checked ? '&#9745;' : '&#9744;'} </span>` + tags;
+      const body = tags + (m.html || escapeHtml(b.plain_text || ''));
+      if (type === 'divider') html += '<hr>';
+      else if (type === 'table') html += '<table border="1" cellpadding="6" style="border-collapse:collapse">' + m.rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</table>';
+      else if (type === 'image') {
+        try {
+          const res = await invoke('read_attachment_data_url', { payload: { attachment_id: m.attachmentId } });
+          let src = res.data_url;
+          if (separateImages) {
+            src = `img${images.length}.${(res.mime_type.split('/')[1] || 'png').split('+')[0]}`;
+            images.push({ name: src, mime: res.mime_type, data: res.data_url.split(',')[1] });
+          }
+          html += `<p><img src="${src}" width="${Math.round(7 * (m.widthPct || 55))}"><br>${escapeHtml(m.caption || '')}</p>`;
+        } catch { html += `<p>[Gambar tidak ditemukan: ${escapeHtml(b.plain_text || '')}]</p>`; }
+      } else {
+        const tag = want ? 'li' : ({ h1: 'h1', h2: 'h2', h3: 'h3', subheading: 'h4', quote: 'blockquote', code: 'pre' })[type] || 'p';
+        html += `<${tag}${at}>${body || '<br>'}</${tag}>`;
+      }
+    }
+    close();
+  }
+  return { html, images };
+}
+function pagesToText(pages, md) {
+  return pages.map((page) => {
+    let n = 0;
+    const lines = [(md ? '# ' : '') + page.title, ''];
+    for (const b of page.blocks) {
+      const m = parseJson(b.content_json), type = b.block_type;
+      n = type === 'numbered' ? n + 1 : 0;
+      if (type === 'divider') lines.push('---');
+      else if (type === 'table') m.rows.forEach((r, i) => {
+        const cells = r.map(c => htmlToPlainText(c).replace(/\n/g, ' '));
+        lines.push(md ? `| ${cells.join(' | ')} |` : cells.join('\t'));
+        if (md && !i) lines.push('|' + ' --- |'.repeat(r.length));
+      });
+      else if (type === 'image') lines.push(`[Gambar: ${b.plain_text || ''}]`);
+      else {
+        const marks = { checklist: b.checked ? '- [x] ' : '- [ ] ', bullet: '- ', numbered: n + '. ' };
+        if (md) Object.assign(marks, { h1: '## ', h2: '### ', h3: '#### ', subheading: '##### ', quote: '> ' });
+        const tags = ((b.tags || []).includes('important') ? '★ ' : '') + ((b.tags || []).includes('question') ? '(?) ' : '');
+        lines.push('  '.repeat(m.indent || 0) + (marks[type] || '') + tags + (b.plain_text || ''));
+      }
+    }
+    return lines.join('\r\n');
+  }).join('\r\n\r\n');
+}
+const b64 = (text) => {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(bin);
+};
+const wrap76 = (s) => s.replace(/.{76}/g, '$&\r\n');
+const htmlDoc = (title, body) => `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>body{font-family:Segoe UI,Arial,sans-serif;max-width:900px;margin:32px auto}img{max-width:100%}pre{white-space:pre-wrap}</style></head><body>${body}</body></html>`;
+
+async function exportAs(format, scope) {
+  try {
+    const pages = await collectPages(scope);
+    if (!pages.length) { showToast('Tidak ada halaman untuk diekspor'); return; }
+    const sec = state.tree.sections.find(s => s.id === state.activeSectionId);
+    const name = scope === 'page' ? pages[0].title : (sec && sec.name) || 'section';
+    if (format === 'pdf') {
+      closeFileMenu();
+      if (scope !== 'page') state.printHtml = (await pagesToHtml(pages, false)).html;
+      window.print();
+      return;
+    }
+    let content;
+    if (format === 'txt' || format === 'md') content = pagesToText(pages, format === 'md');
+    else {
+      const mime = format === 'mht' || format === 'doc';
+      const { html, images } = await pagesToHtml(pages, mime);
+      content = htmlDoc(name, html);
+      if (mime) {
+        const part = (type, loc, data) => `------=_LiNote\r\nContent-Location: file:///C:/linote/${loc}\r\nContent-Transfer-Encoding: base64\r\nContent-Type: ${type}\r\n\r\n${wrap76(data)}\r\n`;
+        content = 'MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="----=_LiNote"; type="text/html"\r\n\r\n'
+          + part('text/html; charset="utf-8"', 'page.htm', b64(content))
+          + images.map(i => part(i.mime, i.name, i.data)).join('') + '------=_LiNote--\r\n';
+      }
+    }
+    showToast('Diekspor: ' + await invoke('export_text', { name, content, ext: format }));
+  } catch (err) { showToast('Gagal ekspor: ' + err); }
+}
+window.addEventListener('afterprint', () => { state.printHtml = null; });
+
+const fileMenu = document.createElement('div');
+fileMenu.id = 'fileMenu';
+fileMenu.innerHTML = '<div class="fm-nav"></div><div class="fm-body"></div>';
+document.body.appendChild(fileMenu);
+let exportScope = 'page';
+const closeFileMenu = () => fileMenu.classList.remove('open');
+const viaButton = (id) => () => { closeFileMenu(); setTimeout(() => document.getElementById(id).click()); };
+const fmSections = {
+  info: ['Info', (add) => {
+    const p = state.activePage && state.activePage.meta;
+    add.row('Halaman', p ? escapeHtml(titleInput.value) : '-');
+    add.row('Diubah', p ? fmtDate(p.updated_at) : '-');
+    add.row('Jumlah kata', String(state.totalWords || 0));
+    add.row('Jumlah karakter', String(state.totalChars || 0));
+    add.item('Simpan versi sekarang', 'Ctrl+S', viaButton('btnSaveVersion'));
+    add.item('Riwayat versi', 'Lihat dan pulihkan isi lama', viaButton('btnVersions'));
+  }],
+  open: ['Baru & Buka', (add) => {
+    add.item('Halaman baru', 'Di section yang aktif', viaButton('btnAddPage'));
+    add.item('Buka berkas', '.txt, .md, .mht (Ctrl+O)', viaButton('btnOpenFile'));
+  }],
+  export: ['Ekspor', (add) => {
+    add.select('Cakupan', [['page', 'Halaman ini'], ['section', 'Seluruh section']], exportScope, (v) => { exportScope = v; });
+    for (const [f, label, hint] of [['pdf', 'PDF', 'Pilih "Save as PDF" di dialog cetak'], ['mht', 'MHT (arsip web)', 'Satu berkas berisi teks dan gambar'],
+      ['doc', 'Word (.doc)', 'Bisa dibuka di Microsoft Word'], ['html', 'HTML', 'Bisa dibuka di browser'], ['md', 'Markdown', 'Teks dengan format sederhana'], ['txt', 'Teks polos', '.txt']]) {
+      add.item(label, hint, () => exportAs(f, exportScope));
+    }
+  }],
+  print: ['Cetak', (add) => add.item('Cetak halaman ini', 'Ctrl+P', () => { closeFileMenu(); window.print(); })],
+  backup: ['Backup', (add) => {
+    add.item('Backup sekarang', 'Disimpan di folder data aplikasi', viaButton('btnBackup'));
+    add.item('Pulihkan dari backup', 'Mengganti semua catatan', viaButton('btnRestoreBackup'));
+  }],
+  settings: ['Pengaturan', (add) => {
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const look = (key, list, attr) => (v) => { state[key] = +v; document.documentElement.setAttribute(attr, list[+v]); savePrefs(); };
+    add.select('Tema', state.themes.map((t, i) => [i, cap(t)]), state.themeIdx, look('themeIdx', state.themes, 'data-theme'));
+    add.select('Mode', state.modes.map((m, i) => [i, state.modeNames[m]]), state.modeIdx, look('modeIdx', state.modes, 'data-mode'));
+    add.select('Zoom editor', [0.8, 0.9, 1, 1.1, 1.25, 1.5, 2].map(z => [z, Math.round(z * 100) + '%']), state.zoom, (v) => {
+      state.zoom = +v;
+      document.documentElement.style.setProperty('--editor-zoom', v);
+      document.getElementById('zoomLabel').textContent = Math.round(v * 100) + '%';
+      savePrefs();
+    });
+    add.select('Lebar halaman', [['', 'Penuh'], ['medium', 'Sedang'], ['narrow', 'Sempit']], extraPrefs.pageWidth || '', (v) => { extraPrefs.pageWidth = v; saveExtra(); });
+    const shell = document.getElementById('appShell');
+    add.check('Pemeriksa ejaan', state.spellcheck, () => document.getElementById('btnSpellcheck').click());
+    add.check('Tampilkan notebook', !shell.classList.contains('hide-sidebar'), () => document.getElementById('btnToggleSidebar').click());
+    add.check('Tampilkan daftar halaman', !shell.classList.contains('hide-list'), () => document.getElementById('btnToggleList').click());
+    add.check('Selalu tempel sebagai teks polos', !!extraPrefs.plainPaste, (on) => { extraPrefs.plainPaste = on; saveExtra(); });
+    add.check('Backup otomatis harian', !extraPrefs.noAutoBackup, (on) => { extraPrefs.noAutoBackup = !on; saveExtra(); });
+  }]
+};
+function showFileSection(key) {
+  const nav = fileMenu.firstChild, body = fileMenu.lastChild;
+  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; n.innerHTML = html; return n; };
+  nav.innerHTML = '';
+  const back = el('button', '', '&#8592; Kembali'); back.onclick = closeFileMenu; nav.append(back);
+  for (const [k, [label]] of Object.entries(fmSections)) {
+    const b = el('button', k === key ? 'on' : '', label); b.onclick = () => showFileSection(k); nav.append(b);
+  }
+  body.innerHTML = '';
+  body.append(el('h2', '', fmSections[key][0]));
+  const row = (label, control) => { const r = el('label', 'fm-row', `<span>${label}</span>`); r.append(control); body.append(r); };
+  fmSections[key][1]({
+    row: (label, value) => row(label, el('span', '', value)),
+    item: (label, hint, fn) => { const b = el('button', 'fm-item', `${label}<small>${hint}</small>`); b.onclick = fn; body.append(b); },
+    select: (label, options, value, fn) => {
+      const s = el('select', 'tb-select', options.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''));
+      s.value = String(value); s.onchange = () => fn(s.value); row(label, s);
+    },
+    check: (label, on, fn) => { const c = el('input', '', ''); c.type = 'checkbox'; c.checked = on; c.onchange = () => fn(c.checked); row(label, c); }
+  });
+  fileMenu.classList.add('open');
+}
+document.getElementById('btnFile').onclick = () => showFileSection('info');
+document.addEventListener('keydown', (e) => {
+  if (e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); showFileSection('info'); }
+  else if (e.key === 'Escape') closeFileMenu();
+});
 
 // Boot
 (async function init() {

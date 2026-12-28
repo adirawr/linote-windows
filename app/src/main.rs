@@ -228,8 +228,12 @@ fn manage_item(state: State<'_, AppState>, payload: ManagePayload) -> Result<(),
 
 /// Simpan teks ke folder Downloads tanpa menimpa file yang sudah ada.
 #[tauri::command(async)]
-fn export_text(app: tauri::AppHandle, name: String, content: String) -> Result<String, String> {
+fn export_text(app: tauri::AppHandle, name: String, content: String, ext: Option<String>) -> Result<String, String> {
     use std::io::Write;
+    let ext = match ext.as_deref() {
+        Some(e @ ("md" | "html" | "mht" | "doc")) => e,
+        _ => "txt",
+    };
     let dir = app.path().download_dir().map_err(|e| e.to_string())?;
     let clean: String = name
         .chars()
@@ -242,7 +246,7 @@ fn export_text(app: tauri::AppHandle, name: String, content: String) -> Result<S
     };
     for n in 0..1000 {
         let suffix = if n == 0 { String::new() } else { format!(" ({n})") };
-        let path = dir.join(format!("{stem}{suffix}.txt"));
+        let path = dir.join(format!("{stem}{suffix}.{ext}"));
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(mut f) => {
                 f.write_all(content.as_bytes()).map_err(|e| e.to_string())?;
