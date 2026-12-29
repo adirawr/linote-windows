@@ -492,6 +492,24 @@ html[data-page-width="medium"] #docSurface { max-width: 960px; }
 .linote-table td { min-width: 90px; padding: 3px 8px; }
 .linote-table tr:first-child td { background: transparent; font-weight: 400; }
 .table-controls { display: none !important; }
+/* Rata kiri: margin ikon hanya selebar yang dipakai */
+#editorInner { padding-left: 28px; }
+#docSurface .doc-chunk { margin-left: -28px; padding-left: 28px; }
+#editorInner:has([data-tag-important], [data-tag-question]) { padding-left: 54px; }
+#editorInner:has([data-tag-important], [data-tag-question]) .doc-chunk { margin-left: -54px; padding-left: 54px; }
+#editorInner:has([data-tag-important][data-tag-question]) { padding-left: 80px; }
+#editorInner:has([data-tag-important][data-tag-question]) .doc-chunk { margin-left: -80px; padding-left: 80px; }
+.doc-block[data-type="table"] { padding-left: 4px; margin-left: 0; }
+.linote-table td { border-color: color-mix(in srgb, currentColor 32%, transparent); }
+.editor-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+@media (max-width: 1600px) { .editor-toolbar .icon-btn { min-width: 25px; padding-left: 2px; padding-right: 2px; } .editor-toolbar { gap: 1px; } }
+td[data-mark]::before { content: attr(data-mark); opacity: .7; }
+td[data-h="h1"] { font-size: 1.6em; font-weight: 700; }
+td[data-h="h2"] { font-size: 1.35em; font-weight: 700; }
+td[data-h="h3"], td[data-h="subheading"] { font-size: 1.15em; font-weight: 600; }
+td[data-h="quote"] { font-style: italic; }
+td[data-h="callout"] { background: rgba(250, 204, 21, .18); }
+td[data-h="code"] { font-family: Consolas, monospace; }
 </style>
 </head>
 <body>
@@ -1120,6 +1138,9 @@ function activateChunk(ch, shouldFocus) {
 }
 
 function focusActiveEditor() {
+  const n = getSelection().anchorNode;
+  const td = n && (n.nodeType === 1 ? n : n.parentElement).closest('#docSurface td');
+  if (td) { if (document.activeElement !== td) { const r = getSelection().getRangeAt(0).cloneRange(); td.focus({ preventScroll: true }); getSelection().removeAllRanges(); getSelection().addRange(r); } return; }
   let ch = state.activeChunk;
   if (!ch || ch.parentElement !== docSurface) {
     ch = docSurface.firstElementChild;
@@ -1525,7 +1546,8 @@ function createTableEl(meta, id) {
         td.contentEditable = 'true';
         td.spellcheck = state.spellcheck;
         td.style.width = (data.colWidths[cIdx] || 150) + 'px';
-        td.innerHTML = sanitizeInlineHtml(cellVal);
+        td.innerHTML = sanitizeInlineHtml(cellVal.replace(CELL_FMT, ''));
+        applyCellFmt(td, cellFmt(cellVal));
         td.onfocus = () => { activeRow = rIdx; activeCol = cIdx; clearMediaSelection(); };
         td.oninput = () => {
           data.rows[rIdx][cIdx] = sanitizeInlineHtml(td.innerHTML);
@@ -1542,6 +1564,26 @@ function createTableEl(meta, id) {
           }));
           rebuildTable([rIdx, cIdx]); markTableDirty();
         };
+        const onType = td.oninput;
+        td.oninput = () => {
+          const mark = (data.rows[rIdx][cIdx].match(CELL_FMT) || [''])[0];
+          onType();
+          data.rows[rIdx][cIdx] = mark + data.rows[rIdx][cIdx].replace(CELL_FMT, '');
+        };
+        td.fmt = (change) => {
+          const f = cellFmt(data.rows[rIdx][cIdx]);
+          change(f);
+          const json = JSON.stringify(f);
+          data.rows[rIdx][cIdx] = (json === '{}' ? '' : `<!--cf${json}-->`) + data.rows[rIdx][cIdx].replace(CELL_FMT, '');
+          applyCellFmt(td, f); markTableDirty();
+        };
+        td.onpointerdown = (e) => {
+          const f = cellFmt(data.rows[rIdx][cIdx]);
+          if (f.c === undefined || e.offsetX > 10 + (f.n || 0) * 18 + (td.dataset.mark || '').length * 9) return;
+          e.preventDefault(); commitHistory(); td.fmt((x) => { x.c = x.c ? 0 : 1; });
+        };
+        td.removeRow = () => { if (data.rows.length > 1) { data.rows.splice(rIdx, 1); rebuildTable([Math.min(rIdx, data.rows.length - 1), cIdx]); markTableDirty(); } };
+        td.removeCol = () => { if (data.rows[0].length > 1) { data.rows.forEach(r => r.splice(cIdx, 1)); data.colWidths.splice(cIdx, 1); rebuildTable([rIdx, Math.min(cIdx, data.rows[0].length - 1)]); markTableDirty(); } };
         td.onkeydown = (e) => {
           if (e.key === 'Tab') {
             e.preventDefault();
@@ -1550,6 +1592,10 @@ function createTableEl(meta, id) {
               else if (rIdx > 0) focusCell(rIdx - 1, data.rows[0].length - 1);
             } else {
               if (cIdx + 1 < data.rows[0].length) focusCell(rIdx, cIdx + 1);
+              else if (rIdx === 0) {
+                data.rows.forEach(r => r.push('')); data.colWidths.push(150);
+                rebuildTable([0, cIdx + 1]); markTableDirty();
+              }
               else if (rIdx + 1 < data.rows.length) focusCell(rIdx + 1, 0);
               else {
                 data.rows.push(Array(data.rows[0].length).fill(''));
@@ -1561,7 +1607,7 @@ function createTableEl(meta, id) {
             e.preventDefault(); focusCell(rIdx - 1, cIdx);
           } else if (e.key === 'ArrowDown' && rIdx + 1 < data.rows.length) {
             e.preventDefault(); focusCell(rIdx + 1, cIdx);
-          } else if (e.key === 'Enter' && e.ctrlKey) {
+          } else if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             data.rows.splice(rIdx + 1, 0, Array(data.rows[0].length).fill(''));
             rebuildTable([rIdx + 1, cIdx]); markTableDirty();
@@ -3512,6 +3558,7 @@ function renderPageList() {
             <button class="icon-btn" style="height:20px;font-size:11px;padding:0 6px;color:var(--danger);" data-perm>Hapus</button>
           </span>
         </div>`;
+      row.dataset.trashId = p.id;
       row.querySelector('[data-restore]').onclick = async (e) => {
         e.stopPropagation();
         await invoke('restore_trashed_page', { payload: { page_id: p.id } });
@@ -4277,11 +4324,13 @@ $f('findDo').onclick = () => {
   ensureChunkSnap();
   const cell = findHit.startContainer.parentElement.closest('td');
   findHit.deleteContents();
-  findHit.insertNode(document.createTextNode($f('findRepl').value));
+  const ins = document.createTextNode($f('findRepl').value);
+  findHit.insertNode(ins);
   if (blk) { markBlockDirty(blk); scheduleWordCount(blk); }
   commitHistory();
   if (cell) cell.dispatchEvent(new Event('input')); else scheduleAutosave();
-  findIdx--; findStep();
+  const k = findMatches().findIndex(m => m.node !== ins && ins.compareDocumentPosition(m.node) & Node.DOCUMENT_POSITION_FOLLOWING);
+  findIdx = (k < 0 ? 0 : k) - 1; findStep();
 };
 
 // Menu klik kanan untuk notebook, section, dan halaman
@@ -4436,8 +4485,10 @@ restoreBtn.onclick = async () => {
       if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Ganti semua catatan?'; return; }
       if (state.dirty && !(await flushSave(false))) return;
       clearTimeout(state.autosaveTimer); clearTimeout(state.recoveryTimer);
+      const open = state.activePage;
+      state.activePage = null; state.dirty = false; state.autosaveTimer = null; state.recoveryTimer = null;
       try { await invoke('restore_backup', { name }); location.reload(); }
-      catch (err) { showToast('Gagal memulihkan: ' + err); }
+      catch (err) { state.activePage = open; showToast('Gagal memulihkan: ' + err); }
     };
     list.appendChild(card);
   }
@@ -4493,10 +4544,11 @@ async function importMht(file) {
   let raw = '';
   for (let i = 0; i < bytes.length; i += 32768) raw += String.fromCharCode(...bytes.subarray(i, i + 32768));
   const { html, images } = parseMht(raw);
-  const parsed = htmlToBlocks(html);
+  const own = html.match(/<h1 data-page-title="1">([\s\S]*?)<\/h1>/);
+  const parsed = htmlToBlocks(own ? html.replace(own[0], '') : html);
   if (!parsed.length) { showToast('Isi MHT tidak ditemukan'); return; }
   if (state.dirty && !(await flushSave(false))) return;
-  const title = file.name.replace(/\.mht(ml)?$/i, '');
+  const title = own ? htmlToPlainText(own[1]) : file.name.replace(/\.mht(ml)?$/i, '');
   try {
     const page = await invoke('create_page', { payload: { section_id: state.activeSectionId, title, blocks: [] } });
     const blocks = [];
@@ -4547,7 +4599,7 @@ async function pagesToHtml(pages, separateImages) {
   const images = [];
   let html = '';
   for (const [n, page] of pages.entries()) {
-    html += `<h1${n ? ' style="page-break-before:always"' : ''}>${escapeHtml(page.title)}</h1>`;
+    html += `<h1${n ? ' style="page-break-before:always"' : ' data-page-title="1"'}>${escapeHtml(page.title)}</h1>`;
     let list = '';
     const close = () => { if (list) html += `</${list}>`; list = ''; };
     for (const b of page.blocks) {
@@ -4561,7 +4613,7 @@ async function pagesToHtml(pages, separateImages) {
       if (type === 'checklist') tags = `<span data-tag="${b.checked ? 'Completed' : 'To Do'}">${b.checked ? '&#9745;' : '&#9744;'} </span>` + tags;
       const body = tags + (m.html || escapeHtml(b.plain_text || ''));
       if (type === 'divider') html += '<hr>';
-      else if (type === 'table') html += '<table border="1" cellpadding="6" style="border-collapse:collapse">' + m.rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</table>';
+      else if (type === 'table') html += '<table border="1" cellpadding="6" style="border-collapse:collapse">' + m.rows.map(r => '<tr>' + r.map(c => `<td style="text-align:${cellFmt(c).a || 'left'}">${cellMark(cellFmt(c))}${c.replace(CELL_FMT, '')}</td>`).join('') + '</tr>').join('') + '</table>';
       else if (type === 'image') {
         try {
           const res = await invoke('read_attachment_data_url', { payload: { attachment_id: m.attachmentId } });
@@ -4753,18 +4805,165 @@ docSurface.addEventListener('contextmenu', (e) => {
   if (!wrap) return;
   e.preventDefault();
   itemMenu.innerHTML = '';
-  const names = { '+ Baris': 'Tambah baris', '- Baris': 'Hapus baris terakhir', '+ Kolom': 'Tambah kolom', '- Kolom': 'Hapus kolom terakhir', 'Hapus': 'Hapus tabel' };
+  const cell = e.target.closest('td');
+  e.stopPropagation();
+  const names = { '+ Baris': 'Tambah baris', '- Baris': 'Hapus baris ini', '+ Kolom': 'Tambah kolom', '- Kolom': 'Hapus kolom ini', 'Hapus': 'Hapus tabel' };
   wrap.querySelectorAll('.table-controls button').forEach((orig) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'ctx-item';
     b.textContent = names[orig.textContent.trim()] || orig.textContent;
-    b.onclick = () => { itemMenu.classList.remove('open'); commitHistory(); orig.click(); };
+    b.onclick = () => { itemMenu.classList.remove('open'); commitHistory(); const t = orig.textContent.trim(); if (t === '- Baris') cell.removeRow(); else if (t === '- Kolom') cell.removeCol(); else orig.click(); };
     itemMenu.appendChild(b);
   });
   itemMenu.classList.add('open');
   itemMenu.style.left = Math.min(window.innerWidth - 220, e.clientX) + 'px';
   itemMenu.style.top = Math.min(window.innerHeight - itemMenu.offsetHeight - 8, e.clientY) + 'px';
+}, true);
+
+// Format baris di dalam sel tabel
+const CELL_FMT = /^<!--cf(\{.*?\})-->/;
+function cellFmt(v) { try { return JSON.parse(v.match(CELL_FMT)[1]); } catch { return {}; } }
+function cellMark(f) {
+  return (f.i ? '★ ' : '') + (f.q ? '(?) ' : '') + (f.c === 0 ? '☐ ' : f.c === 1 ? '☑ ' : '') + (f.l === 'bullet' ? '• ' : f.l ? '# ' : '');
+}
+function applyCellFmt(td, f) {
+  const mark = cellMark(f);
+  if (mark) td.dataset.mark = mark; else delete td.dataset.mark;
+  if (f.h) td.dataset.h = f.h; else delete td.dataset.h;
+  td.style.textAlign = f.a || '';
+  td.style.paddingLeft = f.n ? (8 + f.n * 18) + 'px' : '';
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('.style-chip, #btnBullet, #btnNumbered, #btnChecklist, #btnTagImportant, #btnTagQuestion, .editor-toolbar [data-align], #btnIndent, #btnOutdent');
+  if (!btn) return;
+  const n = getSelection().anchorNode;
+  const td = n && (n.nodeType === 1 ? n : n.parentElement).closest('#docSurface td');
+  if (!td || !td.fmt) return;
+  e.stopPropagation(); commitHistory();
+  const set = (f, k, v) => { if (v === undefined || v === f[k]) delete f[k]; else f[k] = v; };
+  td.fmt((f) => {
+    if (btn.dataset.style) set(f, 'h', btn.dataset.style === 'paragraph' ? undefined : btn.dataset.style);
+    else if (btn.id === 'btnBullet') set(f, 'l', 'bullet');
+    else if (btn.id === 'btnNumbered') set(f, 'l', 'numbered');
+    else if (btn.id === 'btnChecklist') { if (f.c === undefined) f.c = 0; else delete f.c; }
+    else if (btn.id === 'btnTagImportant') set(f, 'i', 1);
+    else if (btn.id === 'btnTagQuestion') set(f, 'q', 1);
+    else if (btn.dataset.align) set(f, 'a', btn.dataset.align === 'left' ? undefined : btn.dataset.align);
+    else { const d = Math.max(0, Math.min(4, (f.n || 0) + (btn.id === 'btnIndent' ? 1 : -1))); if (d) f.n = d; else delete f.n; }
+  });
+}, true);
+
+// Ctrl+A di dalam sel hanya memilih isi sel
+window.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'a') return;
+  const td = e.target.closest && e.target.closest('#docSurface td');
+  if (!td) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const r = document.createRange(), grip = td.querySelector('.col-resizer');
+  r.selectNodeContents(td);
+  if (grip) r.setEndBefore(grip);
+  getSelection().removeAllRanges(); getSelection().addRange(r);
+}, true);
+
+// Undo di kolom isian memakai riwayatnya sendiri, supaya tidak merembet ke isi catatan
+const fieldHistory = new WeakMap();
+const isField = (t) => t && t.matches && t.matches('input:not([type=checkbox]):not([type=file]), textarea');
+function fieldState(t) {
+  if (!fieldHistory.has(t)) fieldHistory.set(t, { undo: [], redo: [], last: t.value });
+  return fieldHistory.get(t);
+}
+document.addEventListener('focusin', (e) => { if (isField(e.target)) fieldHistory.set(e.target, { undo: [], redo: [], last: e.target.value }); });
+let fieldRestoring = false;
+document.addEventListener('input', (e) => {
+  if (!isField(e.target) || fieldRestoring) return;
+  const h = fieldState(e.target);
+  h.undo.push(h.last); h.redo = []; h.last = e.target.value;
+}, true);
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (!(e.ctrlKey || e.metaKey) || (k !== 'z' && k !== 'y') || !isField(e.target)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const h = fieldState(e.target), redo = k === 'y' || e.shiftKey;
+  const from = redo ? h.redo : h.undo;
+  if (!from.length) return;
+  (redo ? h.undo : h.redo).push(h.last);
+  h.last = e.target.value = from.pop();
+  fieldRestoring = true; e.target.dispatchEvent(new Event('input', { bubbles: true })); fieldRestoring = false;
+}, true);
+
+// Backspace di bawah gambar/tabel: pilih dulu, jangan langsung hapus
+docSurface.addEventListener('keydown', (e) => {
+  if (e.key !== 'Backspace' || !getSelection().isCollapsed || e.target.closest('td, input')) return;
+  const blk = getActiveBlock();
+  if (!blk || !blk.textContent || !isCaretAtStartOfBlock(blk)) return;
+  const prev = blk.previousElementSibling || blk.parentElement.previousElementSibling?.lastElementChild;
+  if (!prev || !['table', 'image'].includes(prev.dataset.type)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  prev.querySelector('img')?.click();
+}, true);
+
+// 9: Delete di akhir baris tepat sebelum tabel/gambar tidak boleh menghapus teks
+docSurface.addEventListener('keydown', (e) => {
+  if (e.key !== 'Delete' || !getSelection().isCollapsed || e.target.closest('td, input')) return;
+  const blk = getActiveBlock();
+  if (!blk || !blk.textContent || !isCaretAtEndOfBlock(blk)) return;
+  const next = blk.nextElementSibling || blk.parentElement.nextElementSibling?.firstElementChild;
+  if (next && ['table', 'image'].includes(next.dataset.type)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+// 10: salin beberapa baris membawa ceklis, bintang, tanda tanya, dan jenis baris
+function copyBlocks(e) {
+  const sel = getSelection();
+  if (!sel.rangeCount || sel.isCollapsed) return;
+  const range = sel.getRangeAt(0);
+  const blocks = [...docSurface.querySelectorAll('.doc-block')].filter(b => range.intersectsNode(b));
+  if (blocks.length < 2 || blocks.some(b => ['table', 'image', 'divider'].includes(b.dataset.type))) return;
+  let html = '', plain = [];
+  for (const b of blocks) {
+    const r = document.createRange();
+    r.selectNodeContents(b);
+    if (b.contains(range.startContainer)) r.setStart(range.startContainer, range.startOffset);
+    if (b.contains(range.endContainer)) r.setEnd(range.endContainer, range.endOffset);
+    const box = document.createElement('div');
+    box.append(r.cloneContents());
+    box.querySelectorAll('.block-gutter').forEach(x => x.remove());
+    const t = b.dataset.type;
+    let tags = '';
+    if (t === 'checklist') tags += `<span data-tag="${b.dataset.checked === 'true' ? 'Completed' : 'To Do'}"></span>`;
+    if (b.dataset.tagImportant) tags += '<span data-tag="Important"></span>';
+    if (b.dataset.tagQuestion) tags += '<span data-tag="Question"></span>';
+    const body = tags + box.innerHTML;
+    if (t === 'bullet' || t === 'numbered') { const l = t === 'bullet' ? 'ul' : 'ol'; html += `<${l}><li>${body}</li></${l}>`; }
+    else { const h = /^h[1-3]$/.test(t) ? t : t === 'quote' ? 'blockquote' : 'p'; html += `<${h}>${body}</${h}>`; }
+    plain.push(box.textContent);
+  }
+  e.clipboardData.setData('text/html', html);
+  e.clipboardData.setData('text/plain', plain.join('\n'));
+  e.preventDefault();
+  if (e.type === 'cut') document.execCommand('delete');
+}
+docSurface.addEventListener('copy', copyBlocks);
+docSurface.addEventListener('cut', copyBlocks);
+
+// 14: di Trash, klik halaman menampilkan isinya (baca saja), editor dikunci
+document.addEventListener('click', async (e) => {
+  const row = e.target.closest && e.target.closest('.page-row[data-trash-id]');
+  if (!row || e.target.closest('button')) return;
+  const full = await invoke('get_page', { payload: { page_id: row.dataset.trashId } });
+  versionHead.textContent = 'Isi: ' + full.meta.title;
+  const list = document.getElementById('versionList');
+  list.innerHTML = '';
+  const pre = document.createElement('div');
+  pre.style.cssText = 'white-space:pre-wrap;font-size:13px;max-height:50vh;overflow:auto;';
+  pre.textContent = full.blocks.map(b => b.plain_text).join('\n') || '(kosong)';
+  list.append(pre);
+  document.getElementById('versionModal').classList.add('open');
 });
+new MutationObserver(() => {
+  const locked = !!state.viewingTrash;
+  const ed = document.getElementById('editorScroll');
+  ed.inert = locked; ed.style.opacity = locked ? '.3' : '';
+}).observe(document.getElementById('pageList'), { childList: true });
 
 // Boot
 (async function init() {

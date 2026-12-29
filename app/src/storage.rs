@@ -806,6 +806,42 @@ pub fn delete_page_permanently(db: &Database, page_id: &str) -> Result<()> {
 }
 
 pub fn search_pages_fts(db: &Database, query: &str, limit: i64) -> Result<Vec<SearchHit>> {
+    let mut hits = search_pages_prefix(db, query, limit).unwrap_or_default();
+    let q = query.trim();
+    if q.chars().count() < 3 {
+        return Ok(hits);
+    }
+    let like = format!("%{}%", q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
+    let mut stmt = db.conn.prepare(
+        "SELECT p.id, p.section_id, s.notebook_id, p.title,
+                COALESCE((SELECT substr(b.plain_text, max(1, instr(lower(b.plain_text), lower(?2)) - 20), 60)
+                          FROM blocks b WHERE b.page_id = p.id AND b.plain_text LIKE ?1 ESCAPE '\\' LIMIT 1), ''),
+                p.updated_at
+         FROM pages p JOIN sections s ON s.id = p.section_id
+         WHERE p.trashed = 0 AND p.locked = 0 AND p.deleted_at IS NULL
+           AND (p.title LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM blocks b WHERE b.page_id = p.id AND b.plain_text LIKE ?1 ESCAPE '\\'))
+         ORDER BY p.updated_at DESC LIMIT ?3;",
+    )?;
+    let more = stmt.query_map(params![like, q, limit], |r| {
+        Ok(SearchHit {
+            page_id: r.get(0)?,
+            section_id: r.get(1)?,
+            notebook_id: r.get(2)?,
+            title: r.get(3)?,
+            snippet: r.get(4)?,
+            updated_at: r.get(5)?,
+        })
+    })?;
+    for hit in more {
+        let hit = hit?;
+        if (hits.len() as i64) < limit && !hits.iter().any(|h| h.page_id == hit.page_id) {
+            hits.push(hit);
+        }
+    }
+    Ok(hits)
+}
+
+fn search_pages_prefix(db: &Database, query: &str, limit: i64) -> Result<Vec<SearchHit>> {
     let cleaned_tokens: Vec<String> = query
         .split_whitespace()
         .map(|tok| tok.replace('"', ""))
